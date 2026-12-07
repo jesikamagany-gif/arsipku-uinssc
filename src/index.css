@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-navy-950: #061428;
+  --color-navy-900: #0B1F3A;
+  --color-navy-800: #112D52;
+  --color-navy-700: #1A3E6E;
+  --color-baby-100: #E0F2FE;
+  --color-baby-200: #BAE6FD;
+  --color-baby-300: #7DD3FC;
+  --color-baby-400: #38BDF8;
+  --color-baby-500: #0EA5E9;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--font-sans);
+    background-color: #F8FAFC;
+    color: #0F172A;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom Navy to Baby Blue Gradient Surfaces */
+.bg-navy-baby-gradient {
+  background: linear-gradient(155deg, #061428 0%, #0B1F3A 52%, #133B6E 82%, #1E5F9E 100%);
+}
+
+.bg-baby-white-gradient {
+  background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 45%, #FFFFFF 100%);
+}
+
+/* Smooth reduced-motion support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Print Styles for Laporan & Surat Resmi */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-full-width {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

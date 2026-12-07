@@ -1,0 +1,6 @@
+{
+  "name": "ARSIPKU - Sistem Informasi Surat Menyurat dan Arsip Digital",
+  "description": "Sistem Informasi Surat Menyurat, Penomoran Otomatis, Monitoring Status, dan Arsip Digital Universitas Islam Negeri Siber Syekh Nurjati Cirebon.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
