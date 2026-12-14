@@ -28,7 +28,9 @@ export async function apiRequest<T>(
   });
 
   const contentType = res.headers.get('content-type') || '';
-  const data = contentType.includes('application/json') ? await res.json() : null;
+  const data = contentType.includes('application/json')
+    ? await res.json().catch(() => null)
+    : null;
 
   if (!res.ok) {
     throw new Error(data?.error || `Terjadi kesalahan pada server (${res.status}).`);

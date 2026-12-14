@@ -6,6 +6,7 @@ import { UinCrest } from './UinCrest.tsx';
 
 interface LoginPageProps {
   needsAdminSetup: boolean;
+  startupError?: string | null;
   institutionName: string;
   logoDataUrl?: string;
   onAuthSuccess: (user: UserPublic) => void;
@@ -15,6 +16,7 @@ type AuthTab = 'login' | 'register-mahasiswa' | 'setup-admin';
 
 export function LoginPage({
   needsAdminSetup,
+  startupError,
   institutionName,
   logoDataUrl,
   onAuthSuccess,
@@ -22,7 +24,7 @@ export function LoginPage({
   const [tab, setTab] = useState<AuthTab>(needsAdminSetup ? 'setup-admin' : 'login');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(startupError || null);
 
   // Login fields
   const [email, setEmail] = useState('');

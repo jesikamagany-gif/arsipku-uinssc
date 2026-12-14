@@ -47,6 +47,7 @@ interface ClientNotification extends NotificationItem {
 export default function App() {
   const [authChecking, setAuthChecking] = useState(true);
   const [needsAdminSetup, setNeedsAdminSetup] = useState(false);
+  const [startupError, setStartupError] = useState<string | null>(null);
   const [publicInstName, setPublicInstName] = useState(
     'Universitas Islam Negeri Siber Syekh Nurjati Cirebon'
   );
@@ -92,6 +93,7 @@ export default function App() {
           apiRequest<{ needsAdminSetup: boolean; institutionName: string }>('/api/auth/status'),
           apiRequest<{ namaLembaga: string; logoDataUrl: string }>('/api/institution-public'),
         ]);
+        setStartupError(null);
         setNeedsAdminSetup(statusRes.needsAdminSetup);
         setPublicInstName(instRes.namaLembaga || statusRes.institutionName);
         setPublicLogoUrl(instRes.logoDataUrl || '');
@@ -105,8 +107,12 @@ export default function App() {
         } catch {
           // Not logged in yet
         }
-      } catch {
-        // ignore startup failure
+      } catch (err: unknown) {
+        setStartupError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal terhubung ke server API. Periksa konfigurasi server atau database.'
+        );
       } finally {
         setAuthChecking(false);
       }
@@ -210,11 +216,13 @@ export default function App() {
     return (
       <LoginPage
         needsAdminSetup={needsAdminSetup}
+        startupError={startupError}
         institutionName={publicInstName}
         logoDataUrl={publicLogoUrl}
         onAuthSuccess={(loggedInUser) => {
           setUser(loggedInUser);
           setNeedsAdminSetup(false);
+          setStartupError(null);
           setActivePage(loggedInUser.role === 'mahasiswa' ? 'ajukan-surat' : 'dashboard');
         }}
       />
