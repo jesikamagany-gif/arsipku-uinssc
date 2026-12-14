@@ -1,15 +1,21 @@
 import { ChangeEvent, FormEvent, useMemo, useState } from 'react';
 import {
+  BadgeCheck,
+  CheckCircle2,
+  Clock,
   Edit3,
   Eye,
+  FileText,
   FileUp,
-  Filter,
+  History,
   Inbox,
   Paperclip,
+  PenTool,
   Plus,
   Search,
   Trash2,
   X,
+  XCircle,
 } from 'lucide-react';
 import {
   apiRequest,
@@ -18,17 +24,19 @@ import {
   readFileAsUploadPayload,
   UploadPayload,
 } from '../lib/api.ts';
-import type { LetterRecord, LetterStatus } from '../types.ts';
+import type { InstitutionSettings, LetterRecord, LetterStatus } from '../types.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { StatusIndicator } from './StatusIndicator.tsx';
 
 interface SuratMasukViewProps {
   letters: LetterRecord[];
+  settings: InstitutionSettings | null;
   loading: boolean;
   onRefresh: () => Promise<void>;
   onNotify: (type: 'success' | 'error', msg: string) => void;
   onInspectLetter: (letter: LetterRecord) => void;
   onPreviewAttachment: (letter: LetterRecord) => void;
+  onPreviewOfficialLetter: (letter: LetterRecord) => void;
 }
 
 const CATEGORIES = [
@@ -36,6 +44,7 @@ const CATEGORIES = [
   'Edaran',
   'Kerja Sama',
   'Permohonan',
+  'Surat Keterangan Aktif Kuliah',
   'Surat Izin Penelitian',
   'Surat Pengantar Magang',
   'Surat Rekomendasi',
@@ -52,13 +61,23 @@ const STATUSES: ('Semua' | LetterStatus)[] = [
   'Ditolak',
 ];
 
+const DECISION_STATUSES: { value: LetterStatus; label: string; icon: typeof Inbox }[] = [
+  { value: 'Diterima', label: 'Diterima', icon: Inbox },
+  { value: 'Dalam Proses', label: 'Dalam Proses', icon: Clock },
+  { value: 'Menunggu Tanda Tangan', label: 'Menunggu Tanda Tangan', icon: PenTool },
+  { value: 'Selesai', label: 'Selesai', icon: BadgeCheck },
+  { value: 'Ditolak', label: 'Ditolak', icon: XCircle },
+];
+
 export function SuratMasukView({
   letters,
+  settings,
   loading,
   onRefresh,
   onNotify,
   onInspectLetter,
   onPreviewAttachment,
+  onPreviewOfficialLetter,
 }: SuratMasukViewProps) {
   const [search, setSearch] = useState('');
   const [filterKategori, setFilterKategori] = useState('Semua');
@@ -66,7 +85,7 @@ export function SuratMasukView({
   const [filterDateStart, setFilterDateStart] = useState('');
   const [filterDateEnd, setFilterDateEnd] = useState('');
 
-  // Form modal
+  // Form Add/Edit modal
   const [formOpen, setFormOpen] = useState(false);
   const [editingLetter, setEditingLetter] = useState<LetterRecord | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -77,10 +96,29 @@ export function SuratMasukView({
   const [tanggalSurat, setTanggalSurat] = useState(new Date().toISOString().slice(0, 10));
   const [tanggalDiterima, setTanggalDiterima] = useState(new Date().toISOString().slice(0, 10));
   const [asalSurat, setAsalSurat] = useState('');
+  const [tujuanSurat, setTujuanSurat] = useState('');
   const [perihal, setPerihal] = useState('');
   const [kategori, setKategori] = useState('Undangan Resmi');
   const [keterangan, setKeterangan] = useState('');
   const [fileUpload, setFileUpload] = useState<UploadPayload | null>(null);
+
+  // Status decision fields inside Edit modal
+  const [editStatus, setEditStatus] = useState<LetterStatus>('Diterima');
+  const [editAlasanPenolakan, setEditAlasanPenolakan] = useState('');
+  const [editStatusNote, setEditStatusNote] = useState('');
+  const [editTerbitkanNomor, setEditTerbitkanNomor] = useState(false);
+  const [editKodeBagian, setEditKodeBagian] = useState(settings?.kodeBagian || 'AKD');
+
+  // Quick Status Decision Modal
+  const [decisionTarget, setDecisionTarget] = useState<LetterRecord | null>(null);
+  const [decStatus, setDecStatus] = useState<LetterStatus>('Diterima');
+  const [decNote, setDecNote] = useState('');
+  const [decRejection, setDecRejection] = useState('');
+  const [decTerbitkanNomor, setDecTerbitkanNomor] = useState(false);
+  const [decKodeBagian, setDecKodeBagian] = useState(settings?.kodeBagian || 'AKD');
+  const [decFile, setDecFile] = useState<UploadPayload | null>(null);
+  const [decSaving, setDecSaving] = useState(false);
+  const [decError, setDecError] = useState<string | null>(null);
 
   // Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<LetterRecord | null>(null);
@@ -100,6 +138,8 @@ export function SuratMasukView({
           (l.nomorAgenda || '').toLowerCase().includes(q) ||
           l.nomorSurat.toLowerCase().includes(q) ||
           (l.asalSurat || '').toLowerCase().includes(q) ||
+          (l.tujuanSurat || '').toLowerCase().includes(q) ||
+          (l.nim || '').toLowerCase().includes(q) ||
           l.perihal.toLowerCase().includes(q) ||
           l.kategori.toLowerCase().includes(q);
         if (!match) return false;
@@ -116,10 +156,15 @@ export function SuratMasukView({
     setTanggalDiterima(today);
     setNomorSurat('');
     setAsalSurat('');
+    setTujuanSurat('');
     setPerihal('');
     setKategori('Undangan Resmi');
     setKeterangan('');
     setFileUpload(null);
+    setEditStatus('Diterima');
+    setEditAlasanPenolakan('');
+    setEditStatusNote('');
+    setEditTerbitkanNomor(false);
     setFormOpen(true);
 
     try {
@@ -140,11 +185,28 @@ export function SuratMasukView({
     setTanggalSurat(ltr.tanggalSurat);
     setTanggalDiterima(ltr.tanggalDiterima || ltr.tanggalSurat);
     setAsalSurat(ltr.asalSurat || '');
+    setTujuanSurat(ltr.tujuanSurat || '');
     setPerihal(ltr.perihal);
     setKategori(ltr.kategori);
     setKeterangan(ltr.keterangan || '');
     setFileUpload(null);
+    setEditStatus(ltr.status);
+    setEditAlasanPenolakan(ltr.alasanPenolakan || '');
+    setEditStatusNote('');
+    setEditTerbitkanNomor(false);
+    setEditKodeBagian(settings?.kodeBagian || 'AKD');
     setFormOpen(true);
+  };
+
+  const openDecisionModal = (ltr: LetterRecord) => {
+    setDecisionTarget(ltr);
+    setDecStatus(ltr.status);
+    setDecNote('');
+    setDecRejection(ltr.alasanPenolakan || '');
+    setDecTerbitkanNomor(false);
+    setDecKodeBagian(settings?.kodeBagian || 'AKD');
+    setDecFile(null);
+    setDecError(null);
   };
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -160,6 +222,19 @@ export function SuratMasukView({
     }
   };
 
+  const handleDecFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setDecError(null);
+    try {
+      const payload = await readFileAsUploadPayload(file);
+      setDecFile(payload);
+    } catch (err: unknown) {
+      setDecError(err instanceof Error ? err.message : 'Format file tidak valid.');
+      e.target.value = '';
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -167,6 +242,11 @@ export function SuratMasukView({
       setFormError('Nomor surat, tanggal, pengirim, dan perihal wajib diisi.');
       return;
     }
+    if (editingLetter && editStatus === 'Ditolak' && !editAlasanPenolakan.trim()) {
+      setFormError('Alasan penolakan wajib diisi ketika memilih status Ditolak.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       if (editingLetter) {
@@ -178,13 +258,33 @@ export function SuratMasukView({
             tanggalSurat,
             tanggalDiterima,
             asalSurat,
+            tujuanSurat,
             perihal,
             kategori,
             keterangan,
             fileUpload,
           }),
         });
-        onNotify('success', 'Data surat masuk berhasil diperbarui.');
+
+        const statusChanged =
+          editStatus !== editingLetter.status ||
+          editStatusNote.trim().length > 0 ||
+          editTerbitkanNomor;
+
+        if (statusChanged) {
+          await apiRequest(`/api/letters/${editingLetter.id}/status`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              status: editStatus,
+              note: editStatusNote.trim(),
+              alasanPenolakan: editStatus === 'Ditolak' ? editAlasanPenolakan.trim() : undefined,
+              terbitkanNomorResmi: editTerbitkanNomor,
+              kodeBagian: editKodeBagian,
+            }),
+          });
+        }
+
+        onNotify('success', 'Data & status surat masuk berhasil diperbarui.');
       } else {
         await apiRequest('/api/letters/masuk', {
           method: 'POST',
@@ -211,6 +311,37 @@ export function SuratMasukView({
     }
   };
 
+  const handleSaveDecision = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!decisionTarget) return;
+    setDecError(null);
+    if (decStatus === 'Ditolak' && !decRejection.trim()) {
+      setDecError('Alasan penolakan wajib diisi agar pemohon mengetahui kekurangannya.');
+      return;
+    }
+    setDecSaving(true);
+    try {
+      await apiRequest(`/api/letters/${decisionTarget.id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: decStatus,
+          note: decNote.trim(),
+          alasanPenolakan: decStatus === 'Ditolak' ? decRejection.trim() : undefined,
+          terbitkanNomorResmi: decTerbitkanNomor,
+          kodeBagian: decKodeBagian,
+          fileUpload: decFile,
+        }),
+      });
+      onNotify('success', `Keputusan surat diperbarui menjadi "${decStatus}".`);
+      setDecisionTarget(null);
+      await onRefresh();
+    } catch (err: unknown) {
+      setDecError(err instanceof Error ? err.message : 'Gagal memperbarui status surat.');
+    } finally {
+      setDecSaving(false);
+    }
+  };
+
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -226,14 +357,18 @@ export function SuratMasukView({
     }
   };
 
+  const bagianOptions = settings?.kodeBagianList?.length
+    ? settings.kodeBagianList
+    : ['ADM', 'AKD', 'KMH', 'KEU', 'UMM'];
+
   return (
     <div className="space-y-5">
       {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Surat Masuk & Permohonan</h2>
+          <h2 className="text-xl font-bold text-slate-900">Surat Masuk & Permohonan Mahasiswa</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Pencatatan surat masuk eksternal dan pengajuan surat dari mahasiswa ({masukList.length} data)
+            Admin dapat langsung menerima, memproses, menolak, dan mengedit seluruh data surat ({masukList.length} data)
           </p>
         </div>
         <button
@@ -254,7 +389,7 @@ export function SuratMasukView({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nomor agenda, nomor surat, pengirim, atau perihal..."
+            placeholder="Cari nomor agenda, nomor surat, pengirim, NIM, atau perihal..."
             className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
           />
         </div>
@@ -337,11 +472,11 @@ export function SuratMasukView({
                   <th className="py-3 px-4 whitespace-nowrap">No. Agenda</th>
                   <th className="py-3 px-4 whitespace-nowrap">No. Surat</th>
                   <th className="py-3 px-4 whitespace-nowrap">Tgl Diterima</th>
-                  <th className="py-3 px-4">Pengirim</th>
+                  <th className="py-3 px-4">Pengirim / Mahasiswa</th>
                   <th className="py-3 px-4">Perihal</th>
                   <th className="py-3 px-4 whitespace-nowrap">Kategori</th>
                   <th className="py-3 px-4 whitespace-nowrap">Status</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Tindakan Admin</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -369,17 +504,34 @@ export function SuratMasukView({
                     </td>
                     <td className="py-3 px-4 text-slate-600 whitespace-nowrap">{ltr.kategori}</td>
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <StatusIndicator status={ltr.status} compact />
+                      <button
+                        type="button"
+                        onClick={() => openDecisionModal(ltr)}
+                        className="hover:opacity-80 transition-opacity"
+                        title="Klik untuk ubah status (Terima / Proses / Tolak / Selesai)"
+                      >
+                        <StatusIndicator status={ltr.status} compact />
+                      </button>
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => onInspectLetter(ltr)}
-                          className="p-1.5 rounded-md text-slate-600 hover:text-navy-900 hover:bg-sky-100 transition-colors"
-                          title="Detail & Update Status"
+                          onClick={() => openDecisionModal(ltr)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-semibold text-navy-900 bg-sky-100 hover:bg-sky-200 transition-colors"
+                          title="Tentukan Status: Terima, Proses, TTD, Selesai, atau Tolak"
                         >
-                          <Filter className="w-3.5 h-3.5" />
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Status</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditForm(ltr)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors"
+                          title="Edit Surat & Status"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Edit</span>
                         </button>
                         {ltr.file && (
                           <button
@@ -391,13 +543,23 @@ export function SuratMasukView({
                             <Eye className="w-3.5 h-3.5" />
                           </button>
                         )}
+                        {(ltr.isStudentRequest || ltr.status === 'Selesai') && (
+                          <button
+                            type="button"
+                            onClick={() => onPreviewOfficialLetter(ltr)}
+                            className="p-1.5 rounded-md text-navy-800 hover:bg-sky-100 transition-colors"
+                            title="Cetak Lembar Surat Resmi"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => openEditForm(ltr)}
-                          className="p-1.5 rounded-md text-slate-600 hover:text-amber-700 hover:bg-amber-50 transition-colors"
-                          title="Edit Surat"
+                          onClick={() => onInspectLetter(ltr)}
+                          className="p-1.5 rounded-md text-slate-600 hover:text-navy-900 hover:bg-slate-100 transition-colors"
+                          title="Lihat Timeline Lengkap"
                         >
-                          <Edit3 className="w-3.5 h-3.5" />
+                          <History className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
@@ -417,7 +579,184 @@ export function SuratMasukView({
         )}
       </div>
 
-      {/* Add / Edit Modal */}
+      {/* Quick Decision / Status Modal (Terima, Proses, TTD, Selesai, Tolak) */}
+      {decisionTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-xl max-h-[90vh] flex flex-col rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Keputusan & Status Surat Masuk</h3>
+                <p className="text-xs text-slate-500 mt-0.5 truncate max-w-md">
+                  {decisionTarget.nomorSurat} · {decisionTarget.perihal}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDecisionTarget(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveDecision} className="p-6 overflow-y-auto space-y-4">
+              {decError && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                  {decError}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-2">
+                  Pilih Keputusan / Status Surat *
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {DECISION_STATUSES.map((st) => {
+                    const Icon = st.icon;
+                    const active = decStatus === st.value;
+                    return (
+                      <button
+                        key={st.value}
+                        type="button"
+                        onClick={() => setDecStatus(st.value)}
+                        className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs font-semibold transition-colors text-left ${
+                          active
+                            ? st.value === 'Ditolak'
+                              ? 'bg-rose-600 text-white border-rose-600'
+                              : st.value === 'Selesai'
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-navy-900 text-white border-navy-900'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{st.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {decisionTarget.nomorSurat.startsWith('REQ-MHS/') && decStatus !== 'Ditolak' && (
+                <div className="rounded-lg bg-sky-50 border border-sky-200 p-3 space-y-2">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={decTerbitkanNomor}
+                      onChange={(e) => setDecTerbitkanNomor(e.target.checked)}
+                      className="rounded border-slate-300 text-navy-900"
+                    />
+                    <span className="text-xs font-semibold text-navy-900">
+                      Terbitkan Nomor Surat Resmi UIN Siber Otomatis
+                    </span>
+                  </label>
+                  {decTerbitkanNomor && (
+                    <div className="flex items-center gap-2 pl-6">
+                      <span className="text-[11px] text-slate-600">Kode Bagian:</span>
+                      <select
+                        value={decKodeBagian}
+                        onChange={(e) => setDecKodeBagian(e.target.value)}
+                        className="px-2.5 py-1 text-xs font-mono border border-sky-300 rounded-md bg-white"
+                      >
+                        {bagianOptions.map((code) => (
+                          <option key={code} value={code}>
+                            {code}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {decStatus === 'Ditolak' && (
+                <div>
+                  <label className="block text-xs font-semibold text-rose-700 mb-1">
+                    Alasan Penolakan (Wajib Diisi) *
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={decRejection}
+                    onChange={(e) => setDecRejection(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-rose-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-400"
+                    placeholder="Contoh: Berkas persyaratan belum lengkap, silakan unggah ulang KRS semester berjalan."
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Catatan / Keterangan untuk Pemohon
+                </label>
+                <textarea
+                  rows={2}
+                  value={decNote}
+                  onChange={(e) => setDecNote(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  placeholder="Contoh: Permohonan disetujui, surat sedang dalam proses penandatanganan..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Unggah File Balasan / Surat Resmi (Opsional)
+                </label>
+                <label className="flex items-center gap-2.5 px-3.5 py-2.5 border border-dashed border-slate-300 rounded-lg bg-slate-50 hover:bg-sky-50/50 cursor-pointer text-xs text-slate-700">
+                  <FileUp className="w-4 h-4 text-sky-700" />
+                  <span>
+                    {decFile
+                      ? `Terpilih: ${decFile.originalName}`
+                      : 'Pilih file PDF / Scan Surat Resmi (opsional)'}
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.webp"
+                    onChange={handleDecFileChange}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = decisionTarget;
+                    setDecisionTarget(null);
+                    openEditForm(target);
+                  }}
+                  className="text-xs font-semibold text-amber-700 hover:text-amber-800"
+                >
+                  Edit Isi Surat Lengkap →
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDecisionTarget(null)}
+                    className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={decSaving}
+                    className="px-4 py-2 text-xs font-semibold text-white bg-navy-900 rounded-lg hover:bg-navy-800 disabled:opacity-60"
+                  >
+                    {decSaving ? 'Menyimpan...' : 'Simpan Keputusan'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Modal (includes status decision when editing) */}
       {formOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4"
@@ -427,7 +766,7 @@ export function SuratMasukView({
           <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
               <h3 className="text-base font-bold text-slate-900">
-                {editingLetter ? 'Edit Data Surat Masuk' : 'Tambah Surat Masuk Baru'}
+                {editingLetter ? 'Edit Surat Masuk & Status Proses' : 'Tambah Surat Masuk Baru'}
               </h3>
               <button
                 type="button"
@@ -442,6 +781,91 @@ export function SuratMasukView({
               {formError && (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
                   {formError}
+                </div>
+              )}
+
+              {/* Status Decision Block inside Edit Modal */}
+              {editingLetter && (
+                <div className="rounded-xl bg-baby-white-gradient border border-sky-200 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-navy-900">
+                      Keputusan & Status Surat
+                    </span>
+                    <StatusIndicator status={editStatus} compact />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Tentukan Status
+                      </label>
+                      <select
+                        value={editStatus}
+                        onChange={(e) => setEditStatus(e.target.value as LetterStatus)}
+                        className="w-full px-3 py-2 text-xs font-semibold border border-sky-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-sky-400"
+                      >
+                        {DECISION_STATUSES.map((st) => (
+                          <option key={st.value} value={st.value}>
+                            {st.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Catatan Perubahan Status
+                      </label>
+                      <input
+                        type="text"
+                        value={editStatusNote}
+                        onChange={(e) => setEditStatusNote(e.target.value)}
+                        placeholder="Catatan petugas TU (opsional)"
+                        className="w-full px-3 py-2 text-xs border border-sky-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-sky-400"
+                      />
+                    </div>
+                  </div>
+                  {editStatus === 'Ditolak' && (
+                    <div>
+                      <label className="block text-[11px] font-semibold text-rose-700 mb-1">
+                        Alasan Penolakan (Wajib Diisi) *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={editAlasanPenolakan}
+                        onChange={(e) => setEditAlasanPenolakan(e.target.value)}
+                        placeholder="Tuliskan alasan mengapa surat ditolak..."
+                        className="w-full px-3 py-2 text-xs border border-rose-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-rose-400"
+                      />
+                    </div>
+                  )}
+                  {editingLetter.nomorSurat.startsWith('REQ-MHS/') && editStatus !== 'Ditolak' && (
+                    <div className="flex flex-wrap items-center gap-3 pt-1">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={editTerbitkanNomor}
+                          onChange={(e) => setEditTerbitkanNomor(e.target.checked)}
+                          className="rounded border-slate-300 text-navy-900"
+                        />
+                        <span className="text-xs font-semibold text-navy-900">
+                          Terbitkan Nomor Surat Resmi Otomatis
+                        </span>
+                      </label>
+                      {editTerbitkanNomor && (
+                        <select
+                          value={editKodeBagian}
+                          onChange={(e) => setEditKodeBagian(e.target.value)}
+                          className="px-2 py-1 text-xs font-mono border border-sky-300 rounded-md bg-white"
+                        >
+                          {bagianOptions.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -461,7 +885,7 @@ export function SuratMasukView({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Nomor Surat Asal *
+                    Nomor Surat Asal / Pengajuan *
                   </label>
                   <input
                     type="text"
@@ -533,6 +957,21 @@ export function SuratMasukView({
                 </div>
               </div>
 
+              {editingLetter && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Tujuan Surat / Instansi Dituju (opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={tujuanSurat}
+                    onChange={(e) => setTujuanSurat(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                    placeholder="Tujuan surat jika surat permohonan diteruskan/dibalas"
+                  />
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Perihal Surat *
@@ -548,13 +987,13 @@ export function SuratMasukView({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Keterangan</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Keterangan / Isi Ringkas</label>
                 <textarea
                   rows={2}
                   value={keterangan}
                   onChange={(e) => setKeterangan(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
-                  placeholder="Catatan tambahan atau tujuan disposisi..."
+                  placeholder="Catatan tambahan atau isi surat yang akan dicetak..."
                 />
               </div>
 
@@ -601,7 +1040,7 @@ export function SuratMasukView({
                   {submitting
                     ? 'Menyimpan...'
                     : editingLetter
-                      ? 'Simpan Perubahan'
+                      ? 'Simpan Perubahan & Status'
                       : 'Simpan Surat Masuk'}
                 </button>
               </div>

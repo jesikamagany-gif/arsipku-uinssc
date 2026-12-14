@@ -189,6 +189,7 @@ export function SuratKeluarView({
         await apiRequest(`/api/letters/${editingLetter.id}`, {
           method: 'PUT',
           body: JSON.stringify({
+            nomorSurat: previewNomor,
             tanggalSurat,
             tujuanSurat,
             namaPenerima,
@@ -469,14 +470,24 @@ export function SuratKeluarView({
 
               {/* Automatic Number Preview Box */}
               <div className="rounded-lg bg-baby-white-gradient border border-sky-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
+                <div className="flex-1">
                   <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-800 uppercase tracking-wider">
                     <Sparkles className="w-3.5 h-3.5" />
-                    {editingLetter ? 'Nomor Surat Terbit (Terkunci)' : 'Nomor Surat Otomatis Berikutnya'}
+                    {editingLetter ? 'Nomor Surat Resmi (Dapat Diedit Admin)' : 'Nomor Surat Otomatis Berikutnya'}
                   </div>
-                  <div className="font-mono text-base font-bold text-navy-900 mt-0.5">
-                    {previewNomor || 'Memuat nomor...'}
-                  </div>
+                  {editingLetter ? (
+                    <input
+                      type="text"
+                      required
+                      value={previewNomor}
+                      onChange={(e) => setPreviewNomor(e.target.value)}
+                      className="mt-1.5 w-full px-3 py-1.5 font-mono text-sm font-bold text-navy-900 bg-white border border-sky-300 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-400"
+                    />
+                  ) : (
+                    <div className="font-mono text-base font-bold text-navy-900 mt-0.5">
+                      {previewNomor || 'Memuat nomor...'}
+                    </div>
+                  )}
                 </div>
                 {!editingLetter && (
                   <div className="shrink-0">

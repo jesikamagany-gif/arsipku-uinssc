@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   CheckCircle2,
   Clock,
+  Edit3,
   Eye,
   FileText,
   FileUp,
@@ -12,6 +13,8 @@ import {
   PenTool,
   Search,
   Send,
+  Trash2,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -22,6 +25,7 @@ import {
   UploadPayload,
 } from '../lib/api.ts';
 import type { InstitutionSettings, LetterRecord, LetterStatus, UserPublic } from '../types.ts';
+import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { StatusIndicator } from './StatusIndicator.tsx';
 
 interface MonitoringViewProps {
@@ -75,6 +79,29 @@ export function MonitoringView({
   const [fileUpload, setFileUpload] = useState<UploadPayload | null>(null);
   const [updating, setUpdating] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
+
+  // Admin full edit letter modal
+  const [editOpen, setEditOpen] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [eNomorSurat, setENomorSurat] = useState('');
+  const [eNomorAgenda, setENomorAgenda] = useState('');
+  const [eTanggalSurat, setETanggalSurat] = useState('');
+  const [eTanggalDiterima, setETanggalDiterima] = useState('');
+  const [eAsalSurat, setEAsalSurat] = useState('');
+  const [eTujuanSurat, setETujuanSurat] = useState('');
+  const [eNamaPenerima, setENamaPenerima] = useState('');
+  const [ePenanggungJawab, setEPenanggungJawab] = useState('');
+  const [eNim, setENim] = useState('');
+  const [eProdi, setEProdi] = useState('');
+  const [eFakultas, setEFakultas] = useState('');
+  const [ePerihal, setEPerihal] = useState('');
+  const [eKategori, setEKategori] = useState('');
+  const [eKeterangan, setEKeterangan] = useState('');
+  const [eFileUpload, setEFileUpload] = useState<UploadPayload | null>(null);
+
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const filtered = useMemo(() => {
     return letters.filter((l) => {
@@ -163,6 +190,96 @@ export function MonitoringView({
       setUpdateError(err instanceof Error ? err.message : 'Gagal memperbarui status surat.');
     } finally {
       setUpdating(false);
+    }
+  };
+
+  const openEditModal = () => {
+    if (!selectedLetter) return;
+    setEditError(null);
+    setENomorSurat(selectedLetter.nomorSurat);
+    setENomorAgenda(selectedLetter.nomorAgenda || '');
+    setETanggalSurat(selectedLetter.tanggalSurat);
+    setETanggalDiterima(selectedLetter.tanggalDiterima || '');
+    setEAsalSurat(selectedLetter.asalSurat || '');
+    setETujuanSurat(selectedLetter.tujuanSurat || '');
+    setENamaPenerima(selectedLetter.namaPenerima || '');
+    setEPenanggungJawab(selectedLetter.penanggungJawab || '');
+    setENim(selectedLetter.nim || '');
+    setEProdi(selectedLetter.prodi || '');
+    setEFakultas(selectedLetter.fakultas || '');
+    setEPerihal(selectedLetter.perihal);
+    setEKategori(selectedLetter.kategori);
+    setEKeterangan(selectedLetter.keterangan || '');
+    setEFileUpload(null);
+    setEditOpen(true);
+  };
+
+  const handleEditFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setEditError(null);
+    try {
+      const payload = await readFileAsUploadPayload(file);
+      setEFileUpload(payload);
+    } catch (err: unknown) {
+      setEditError(err instanceof Error ? err.message : 'File tidak valid.');
+      e.target.value = '';
+    }
+  };
+
+  const handleSaveEdit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedLetter) return;
+    setEditError(null);
+    if (!eNomorSurat.trim() || !ePerihal.trim() || !eTanggalSurat) {
+      setEditError('Nomor surat, tanggal surat, dan perihal wajib diisi.');
+      return;
+    }
+    setEditSaving(true);
+    try {
+      await apiRequest(`/api/letters/${selectedLetter.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          nomorSurat: eNomorSurat,
+          nomorAgenda: eNomorAgenda,
+          tanggalSurat: eTanggalSurat,
+          tanggalDiterima: eTanggalDiterima || undefined,
+          asalSurat: eAsalSurat,
+          tujuanSurat: eTujuanSurat,
+          namaPenerima: eNamaPenerima,
+          penanggungJawab: ePenanggungJawab,
+          nim: eNim || undefined,
+          prodi: eProdi || undefined,
+          fakultas: eFakultas || undefined,
+          perihal: ePerihal,
+          kategori: eKategori,
+          keterangan: eKeterangan,
+          fileUpload: eFileUpload,
+        }),
+      });
+      onNotify('success', 'Seluruh perubahan data surat berhasil disimpan.');
+      setEditOpen(false);
+      await onRefresh();
+    } catch (err: unknown) {
+      setEditError(err instanceof Error ? err.message : 'Gagal menyimpan perubahan surat.');
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!selectedLetter) return;
+    setDeleting(true);
+    try {
+      await apiRequest(`/api/letters/${selectedLetter.id}`, { method: 'DELETE' });
+      onNotify('success', 'Surat berhasil dihapus dari sistem.');
+      setDeleteConfirmOpen(false);
+      onSelectLetter(null);
+      await onRefresh();
+    } catch (err: unknown) {
+      onNotify('error', err instanceof Error ? err.message : 'Gagal menghapus surat.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -438,6 +555,26 @@ export function MonitoringView({
                       Lihat & Cetak Surat Resmi
                     </button>
                   )}
+                  {user.role === 'admin' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={openEditModal}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 transition-colors"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        Edit Data Surat
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirmOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Hapus Surat
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -602,6 +739,254 @@ export function MonitoringView({
           )}
         </div>
       </div>
+
+      {/* Admin Full Edit Modal */}
+      {editOpen && selectedLetter && user.role === 'admin' && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+              <h3 className="text-base font-bold text-slate-900">Edit Lengkap Data Surat</h3>
+              <button
+                type="button"
+                onClick={() => setEditOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveEdit} className="p-6 overflow-y-auto space-y-4">
+              {editError && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                  {editError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nomor Surat *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={eNomorSurat}
+                    onChange={(e) => setENomorSurat(e.target.value)}
+                    className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nomor Agenda
+                  </label>
+                  <input
+                    type="text"
+                    value={eNomorAgenda}
+                    onChange={(e) => setENomorAgenda(e.target.value)}
+                    className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Tanggal Surat *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={eTanggalSurat}
+                    onChange={(e) => setETanggalSurat(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Tanggal Diterima
+                  </label>
+                  <input
+                    type="date"
+                    value={eTanggalDiterima}
+                    onChange={(e) => setETanggalDiterima(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Asal Surat / Pengirim
+                  </label>
+                  <input
+                    type="text"
+                    value={eAsalSurat}
+                    onChange={(e) => setEAsalSurat(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Tujuan Surat
+                  </label>
+                  <input
+                    type="text"
+                    value={eTujuanSurat}
+                    onChange={(e) => setETujuanSurat(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nama Penerima
+                  </label>
+                  <input
+                    type="text"
+                    value={eNamaPenerima}
+                    onChange={(e) => setENamaPenerima(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Penanggung Jawab
+                  </label>
+                  <input
+                    type="text"
+                    value={ePenanggungJawab}
+                    onChange={(e) => setEPenanggungJawab(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  />
+                </div>
+              </div>
+
+              {selectedLetter.isStudentRequest && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">NIM</label>
+                    <input
+                      type="text"
+                      value={eNim}
+                      onChange={(e) => setENim(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs font-mono border border-slate-300 rounded-md bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Fakultas</label>
+                    <input
+                      type="text"
+                      value={eFakultas}
+                      onChange={(e) => setEFakultas(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Program Studi</label>
+                    <input
+                      type="text"
+                      value={eProdi}
+                      onChange={(e) => setEProdi(e.target.value)}
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Perihal Surat *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={ePerihal}
+                    onChange={(e) => setEPerihal(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Kategori Surat *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={eKategori}
+                    onChange={(e) => setEKategori(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Keterangan</label>
+                <textarea
+                  rows={2}
+                  value={eKeterangan}
+                  onChange={(e) => setEKeterangan(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Ganti / Unggah Lampiran Dokumen
+                </label>
+                <label className="flex items-center gap-2.5 px-3.5 py-2.5 border border-dashed border-slate-300 rounded-lg bg-slate-50 hover:bg-sky-50/50 cursor-pointer text-xs text-slate-700">
+                  <FileUp className="w-4 h-4 text-sky-700" />
+                  <span>
+                    {eFileUpload
+                      ? `Terpilih: ${eFileUpload.originalName}`
+                      : selectedLetter.file
+                        ? `Lampiran saat ini: ${selectedLetter.file.originalName}`
+                        : 'Pilih PDF / Gambar'}
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.webp"
+                    onChange={handleEditFileChange}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={editSaving}
+                  className="px-5 py-2 text-xs font-semibold text-white bg-navy-900 rounded-lg hover:bg-navy-800 disabled:opacity-60"
+                >
+                  {editSaving ? 'Menyimpan...' : 'Simpan Semua Perubahan'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        title="Hapus Data Surat"
+        message={`Apakah Anda yakin ingin menghapus surat "${selectedLetter?.nomorSurat} - ${selectedLetter?.perihal}"?`}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteConfirmOpen(false)}
+        busy={deleting}
+      />
     </div>
   );
 }

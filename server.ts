@@ -1650,13 +1650,26 @@ async function startServer() {
       }
     }
 
+    if (body.nomorSurat !== undefined) {
+      const nextNomor = String(body.nomorSurat).trim();
+      if (!nextNomor) {
+        return res.status(400).json({ error: 'Nomor surat tidak boleh kosong.' });
+      }
+      const duplicate = db.letters.some((l) => l.id !== existing.id && l.nomorSurat === nextNomor);
+      if (duplicate) {
+        return res.status(409).json({ error: `Nomor surat "${nextNomor}" sudah digunakan oleh surat lain.` });
+      }
+    }
+
+    const updatedNomorSurat =
+      body.nomorSurat !== undefined ? String(body.nomorSurat).trim() : existing.nomorSurat;
+    const updatedPerihal =
+      body.perihal !== undefined ? String(body.perihal).trim() : existing.perihal;
+
     const updated: LetterRecord = {
       ...existing,
       nomorAgenda: body.nomorAgenda !== undefined ? String(body.nomorAgenda).trim() : existing.nomorAgenda,
-      nomorSurat:
-        existing.jenis === 'masuk' && body.nomorSurat !== undefined
-          ? String(body.nomorSurat).trim()
-          : existing.nomorSurat,
+      nomorSurat: updatedNomorSurat,
       tanggalSurat: body.tanggalSurat !== undefined ? String(body.tanggalSurat) : existing.tanggalSurat,
       tanggalDiterima:
         body.tanggalDiterima !== undefined ? String(body.tanggalDiterima) : existing.tanggalDiterima,
@@ -1665,12 +1678,24 @@ async function startServer() {
       namaPenerima: body.namaPenerima !== undefined ? String(body.namaPenerima).trim() : existing.namaPenerima,
       penanggungJawab:
         body.penanggungJawab !== undefined ? String(body.penanggungJawab).trim() : existing.penanggungJawab,
-      perihal: body.perihal !== undefined ? String(body.perihal).trim() : existing.perihal,
+      submittedByName:
+        body.submittedByName !== undefined ? String(body.submittedByName).trim() : existing.submittedByName,
+      nim: body.nim !== undefined ? String(body.nim).trim() : existing.nim,
+      prodi: body.prodi !== undefined ? String(body.prodi).trim() : existing.prodi,
+      fakultas: body.fakultas !== undefined ? String(body.fakultas).trim() : existing.fakultas,
+      perihal: updatedPerihal,
       kategori: body.kategori !== undefined ? String(body.kategori).trim() : existing.kategori,
       keterangan: body.keterangan !== undefined ? String(body.keterangan).trim() : existing.keterangan,
       file: attachment,
       updatedAt: new Date().toISOString(),
     };
+
+    // Sync register nomor surat if linked
+    const numRec = db.letterNumbers.find((n) => n.letterId === existing.id);
+    if (numRec) {
+      numRec.nomorSurat = updatedNomorSurat;
+      numRec.perihal = updatedPerihal;
+    }
 
     db.letters[idx] = updated;
     addActivity(user, 'Memperbarui data surat', `${updated.nomorSurat} - ${updated.perihal}`);
@@ -1905,15 +1930,12 @@ async function startServer() {
     res.json({ settings: db.settings });
   });
 
-  // User profile update (any logged-in user)
-  app.put('/api/profile', requireAuth, (req: AuthedRequest, res) => {
+  // User profile update (Admin only - Mahasiswa cannot edit profile/system data)
+  app.put('/api/profile', requireAuth, requireAdmin, (req: AuthedRequest, res) => {
     const user = req.currentUser!;
-    const { nama, jabatan, nim, prodi, fakultas, newPassword } = req.body || {};
+    const { nama, jabatan, newPassword } = req.body || {};
     if (nama) user.nama = String(nama).trim();
-    if (jabatan && user.role === 'admin') user.jabatan = String(jabatan).trim();
-    if (nim !== undefined && user.role === 'mahasiswa') user.nim = String(nim).trim();
-    if (prodi !== undefined && user.role === 'mahasiswa') user.prodi = String(prodi).trim();
-    if (fakultas !== undefined && user.role === 'mahasiswa') user.fakultas = String(fakultas).trim();
+    if (jabatan) user.jabatan = String(jabatan).trim();
     if (newPassword) {
       if (String(newPassword).length < 6) {
         return res.status(400).json({ error: 'Password baru minimal 6 karakter.' });

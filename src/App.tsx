@@ -99,6 +99,9 @@ export default function App() {
         try {
           const me = await apiRequest<{ user: UserPublic }>('/api/auth/me');
           setUser(me.user);
+          if (me.user.role === 'mahasiswa') {
+            setActivePage('ajukan-surat');
+          }
         } catch {
           // Not logged in yet
         }
@@ -212,7 +215,7 @@ export default function App() {
         onAuthSuccess={(loggedInUser) => {
           setUser(loggedInUser);
           setNeedsAdminSetup(false);
-          setActivePage('dashboard');
+          setActivePage(loggedInUser.role === 'mahasiswa' ? 'ajukan-surat' : 'dashboard');
         }}
       />
     );
@@ -238,7 +241,6 @@ export default function App() {
         { id: 'pengaturan', label: 'Pengaturan', icon: Settings },
       ]
     : [
-        { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
         { id: 'ajukan-surat', label: 'Ajukan Surat', icon: FilePlus2 },
         {
           id: 'monitoring',
@@ -247,7 +249,7 @@ export default function App() {
           badge: unfinishedCount > 0 ? unfinishedCount : undefined,
         },
         { id: 'arsip', label: 'Arsip Digital', icon: Archive },
-        { id: 'pengaturan', label: 'Pengaturan', icon: Settings },
+        { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
       ];
 
   const handleNavClick = (id: PageId) => {
@@ -480,21 +482,33 @@ export default function App() {
             </div>
 
             {/* User Profile Display */}
-            <button
-              type="button"
-              onClick={() => setActivePage('pengaturan')}
-              className="hidden sm:flex items-center gap-2.5 pl-3 border-l border-slate-200 text-left hover:opacity-80 transition-opacity"
-            >
-              <div className="w-8 h-8 rounded-lg bg-navy-900 text-sky-200 font-bold text-xs flex items-center justify-center shrink-0">
-                {user.nama.slice(0, 2).toUpperCase()}
+            {isAdmin ? (
+              <button
+                type="button"
+                onClick={() => setActivePage('pengaturan')}
+                className="hidden sm:flex items-center gap-2.5 pl-3 border-l border-slate-200 text-left hover:opacity-80 transition-opacity"
+              >
+                <div className="w-8 h-8 rounded-lg bg-navy-900 text-sky-200 font-bold text-xs flex items-center justify-center shrink-0">
+                  {user.nama.slice(0, 2).toUpperCase()}
+                </div>
+                <div className="max-w-[160px]">
+                  <p className="text-xs font-semibold text-slate-900 truncate">{user.nama}</p>
+                  <p className="text-[11px] text-slate-500 truncate">Admin Tata Usaha</p>
+                </div>
+              </button>
+            ) : (
+              <div className="hidden sm:flex items-center gap-2.5 pl-3 border-l border-slate-200 text-left">
+                <div className="w-8 h-8 rounded-lg bg-navy-900 text-sky-200 font-bold text-xs flex items-center justify-center shrink-0">
+                  {user.nama.slice(0, 2).toUpperCase()}
+                </div>
+                <div className="max-w-[160px]">
+                  <p className="text-xs font-semibold text-slate-900 truncate">{user.nama}</p>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    Mahasiswa · {user.nim || '-'}
+                  </p>
+                </div>
               </div>
-              <div className="max-w-[160px]">
-                <p className="text-xs font-semibold text-slate-900 truncate">{user.nama}</p>
-                <p className="text-[11px] text-slate-500 truncate">
-                  {isAdmin ? 'Admin Tata Usaha' : 'Mahasiswa'}
-                </p>
-              </div>
-            </button>
+            )}
           </div>
         </header>
 
@@ -521,11 +535,15 @@ export default function App() {
               {activePage === 'surat-masuk' && isAdmin && (
                 <SuratMasukView
                   letters={letters}
+                  settings={settings}
                   loading={loadingData}
                   onRefresh={fetchAllData}
                   onNotify={showToast}
                   onInspectLetter={handleInspectLetter}
                   onPreviewAttachment={(ltr) => setPreviewState({ letter: ltr, mode: 'attachment' })}
+                  onPreviewOfficialLetter={(ltr) =>
+                    setPreviewState({ letter: ltr, mode: 'official-letter' })
+                  }
                 />
               )}
 
@@ -591,7 +609,7 @@ export default function App() {
                 <LaporanView letters={letters} settings={settings} onNotify={showToast} />
               )}
 
-              {activePage === 'pengaturan' && (
+              {activePage === 'pengaturan' && isAdmin && (
                 <PengaturanView
                   user={user}
                   settings={settings}

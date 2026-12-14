@@ -1,5 +1,5 @@
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
-import { Building2, Hash, Plus, Save, Shield, Trash2, Upload, User, Users } from 'lucide-react';
+import { Building2, Edit3, Hash, Plus, Save, Shield, Trash2, Upload, User, Users, X } from 'lucide-react';
 import { apiRequest } from '../lib/api.ts';
 import type { InstitutionSettings, UserPublic, UserRole } from '../types.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
@@ -67,6 +67,15 @@ export function PengaturanView({
   const [uProdi, setUProdi] = useState('');
   const [uPassword, setUPassword] = useState('');
   const [deleteUserTarget, setDeleteUserTarget] = useState<UserPublic | null>(null);
+  const [editingUser, setEditingUser] = useState<UserPublic | null>(null);
+  const [eUNama, setEUNama] = useState('');
+  const [eURole, setEURole] = useState<UserRole>('mahasiswa');
+  const [eUJabatan, setEUJabatan] = useState('');
+  const [eUNim, setEUNim] = useState('');
+  const [eUFakultas, setEUFakultas] = useState('FITK');
+  const [eUProdi, setEUProdi] = useState('');
+  const [eUPassword, setEUPassword] = useState('');
+  const [savingEditUser, setSavingEditUser] = useState(false);
 
   useEffect(() => {
     if (settings) {
@@ -251,6 +260,44 @@ export function PengaturanView({
       await fetchUsers();
     } catch (err: unknown) {
       onNotify('error', err instanceof Error ? err.message : 'Gagal menghapus pengguna.');
+    }
+  };
+
+  const openEditUserModal = (target: UserPublic) => {
+    setEditingUser(target);
+    setEUNama(target.nama);
+    setEURole(target.role);
+    setEUJabatan(target.jabatan || '');
+    setEUNim(target.nim || '');
+    setEUFakultas(target.fakultas || 'FITK');
+    setEUProdi(target.prodi || '');
+    setEUPassword('');
+  };
+
+  const handleSaveEditUser = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    setSavingEditUser(true);
+    try {
+      await apiRequest(`/api/users/${editingUser.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          nama: eUNama,
+          role: eURole,
+          jabatan: eUJabatan,
+          nim: eURole === 'mahasiswa' ? eUNim : undefined,
+          fakultas: eURole === 'mahasiswa' ? eUFakultas : undefined,
+          prodi: eURole === 'mahasiswa' ? eUProdi : undefined,
+          resetPassword: eUPassword.trim() || undefined,
+        }),
+      });
+      onNotify('success', `Data pengguna ${eUNama} berhasil diperbarui.`);
+      setEditingUser(null);
+      await fetchUsers();
+    } catch (err: unknown) {
+      onNotify('error', err instanceof Error ? err.message : 'Gagal memperbarui data pengguna.');
+    } finally {
+      setSavingEditUser(false);
     }
   };
 
@@ -815,17 +862,27 @@ export function PengaturanView({
                             {u.aktif ? 'Aktif' : 'Nonaktif'}
                           </button>
                         </td>
-                        <td className="py-3 px-4 text-right">
-                          {u.id !== user.id && (
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
-                              onClick={() => setDeleteUserTarget(u)}
-                              className="p-1.5 text-slate-400 hover:text-rose-700 hover:bg-rose-50 rounded-md"
-                              title="Hapus Akun"
+                              onClick={() => openEditUserModal(u)}
+                              className="p-1.5 text-slate-500 hover:text-amber-700 hover:bg-amber-50 rounded-md"
+                              title="Edit Data Pengguna"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Edit3 className="w-3.5 h-3.5" />
                             </button>
-                          )}
+                            {u.id !== user.id && (
+                              <button
+                                type="button"
+                                onClick={() => setDeleteUserTarget(u)}
+                                className="p-1.5 text-slate-400 hover:text-rose-700 hover:bg-rose-50 rounded-md"
+                                title="Hapus Akun"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -833,6 +890,127 @@ export function PengaturanView({
                 </table>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Edit Pengguna (Admin) */}
+      {editingUser && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+              <h3 className="text-base font-bold text-slate-900">Edit Data Pengguna</h3>
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveEditUser} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
+                <input
+                  type="text"
+                  required
+                  value={eUNama}
+                  onChange={(e) => setEUNama(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Hak Akses</label>
+                  <select
+                    value={eURole}
+                    disabled={editingUser.id === user.id}
+                    onChange={(e) => setEURole(e.target.value as UserRole)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white disabled:opacity-60"
+                  >
+                    <option value="admin">Admin / Staf TU</option>
+                    <option value="mahasiswa">Mahasiswa</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Jabatan / Status</label>
+                  <input
+                    type="text"
+                    value={eUJabatan}
+                    onChange={(e) => setEUJabatan(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {eURole === 'mahasiswa' && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">NIM</label>
+                    <input
+                      type="text"
+                      value={eUNim}
+                      onChange={(e) => setEUNim(e.target.value)}
+                      className="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Fakultas</label>
+                    <input
+                      type="text"
+                      value={eUFakultas}
+                      onChange={(e) => setEUFakultas(e.target.value)}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Prodi</label>
+                    <input
+                      type="text"
+                      value={eUProdi}
+                      onChange={(e) => setEUProdi(e.target.value)}
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Reset Password (opsional, min. 6 karakter)
+                </label>
+                <input
+                  type="password"
+                  minLength={6}
+                  value={eUPassword}
+                  onChange={(e) => setEUPassword(e.target.value)}
+                  placeholder="Kosongkan jika tidak ingin mengganti password"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEditUser}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-navy-900 rounded-lg hover:bg-navy-800 disabled:opacity-60"
+                >
+                  {savingEditUser ? 'Menyimpan...' : 'Simpan Perubahan'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
