@@ -55,7 +55,7 @@ export function LoginPage({
     try {
       const res = await apiRequest<{ token: string; user: UserPublic }>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
       setAuthToken(res.token);
       onAuthSuccess(res.user);
@@ -78,9 +78,9 @@ export function LoginPage({
       const res = await apiRequest<{ token: string; user: UserPublic }>('/api/auth/setup-admin', {
         method: 'POST',
         body: JSON.stringify({
-          nama: adminNama,
-          email: adminEmail,
-          jabatan: adminJabatan,
+          nama: adminNama.trim(),
+          email: adminEmail.trim(),
+          jabatan: adminJabatan.trim(),
           password: adminPassword,
         }),
       });
@@ -105,11 +105,11 @@ export function LoginPage({
       const res = await apiRequest<{ token: string; user: UserPublic }>('/api/auth/register-mahasiswa', {
         method: 'POST',
         body: JSON.stringify({
-          nama: mhsNama,
-          nim: mhsNim,
+          nama: mhsNama.trim(),
+          nim: mhsNim.trim(),
           fakultas: mhsFakultas,
-          prodi: mhsProdi,
-          email: mhsEmail,
+          prodi: mhsProdi.trim(),
+          email: mhsEmail.trim(),
           password: mhsPassword,
         }),
       });
@@ -481,6 +481,10 @@ export function LoginPage({
                   <input
                     type="email"
                     required
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    autoComplete="email"
                     value={mhsEmail}
                     onChange={(e) => setMhsEmail(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"

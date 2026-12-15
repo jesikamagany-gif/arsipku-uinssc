@@ -103,6 +103,8 @@ function getPostgresUrl(): string {
     process.env.DATABASE_URL ||
     process.env.POSTGRES_URL ||
     process.env.POSTGRES_PRISMA_URL ||
+    process.env.POSTGRES_URL_NON_POOLING ||
+    process.env.DATABASE_URL_UNPOOLED ||
     ''
   ).trim();
 }
@@ -144,6 +146,11 @@ async function getPool(): Promise<PgPool> {
     connectionTimeoutMillis: 8000,
     idleTimeoutMillis: 10000,
     ssl: disableSsl ? false : { rejectUnauthorized: false },
+  });
+  pgPool.on('error', (err) => {
+    console.error('ARSIPKU PostgreSQL pool error:', err);
+    pgPool = null;
+    pgSchemaReady = false;
   });
   return pgPool;
 }

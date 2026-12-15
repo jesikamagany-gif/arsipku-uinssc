@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && esbuild server/vercel-entry.ts --bundle --platform=node --format=esm --packages=external --outfile=\"api/[...route].mjs\"",
+    "build": "vite build && esbuild server/vercel-entry.ts --bundle --platform=node --format=esm --packages=external --outfile=api/index.mjs",
     "start": "tsx server.ts",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js \"api/[...route].mjs\"",
+    "clean": "rm -rf dist server.js api/index.mjs",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

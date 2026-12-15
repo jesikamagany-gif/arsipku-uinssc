@@ -13,21 +13,31 @@ function normalizeVercelApiUrl(req: Request): string {
   let pathname = parsed.pathname;
 
   if (
+    pathname === '/' ||
     pathname === '/api' ||
+    pathname === '/api/' ||
     pathname === '/api/index' ||
     pathname === '/api/index.mjs' ||
     pathname === '/api/[...route]' ||
     pathname === '/api/%5B...route%5D'
   ) {
-    if (routeParam) {
-      pathname = `/api/${routeParam.replace(/^\/+/, '')}`;
+    if (routeParam !== null) {
+      const cleanRoute = routeParam.replace(/^\/+/, '').replace(/^api(?:\/+|$)/, '');
+      pathname = cleanRoute ? `/api/${cleanRoute}` : '/api/health';
     } else {
       const originalUri =
         (req.headers['x-vercel-original-uri'] as string | undefined) ||
         (req.headers['x-forwarded-uri'] as string | undefined);
-      if (originalUri && originalUri.startsWith('/api/')) {
+      if (
+        originalUri &&
+        originalUri.startsWith('/api/') &&
+        originalUri !== '/api/' &&
+        !originalUri.startsWith('/api/index')
+      ) {
         const origParsed = new URL(originalUri, 'https://arsipku.internal');
         pathname = origParsed.pathname;
+      } else {
+        pathname = '/api/health';
       }
     }
   } else if (!pathname.startsWith('/api')) {
@@ -42,12 +52,15 @@ export default async function handler(req: Request, res: Response) {
   try {
     const mutableReq = req as Request & {
       _body?: boolean;
+      originalUrl?: string;
       readable?: boolean;
       readableEnded?: boolean;
       complete?: boolean;
     };
 
-    mutableReq.url = normalizeVercelApiUrl(mutableReq);
+    const normalizedUrl = normalizeVercelApiUrl(mutableReq);
+    mutableReq.url = normalizedUrl;
+    mutableReq.originalUrl = normalizedUrl;
 
     const streamAlreadyDrained =
       mutableReq.readable === false || mutableReq.readableEnded === true;

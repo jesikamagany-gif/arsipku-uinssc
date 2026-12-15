@@ -265,8 +265,19 @@ function parseCookies(cookieHeader?: string): Record<string, string> {
   return result;
 }
 
+function isHttpsRequest(req: Request): boolean {
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (forwardedProto === 'https') return true;
+  if (forwardedProto === 'http') return false;
+  const socket = (req.socket || req.connection) as { encrypted?: boolean } | undefined;
+  return Boolean(socket?.encrypted || process.env.VERCEL);
+}
+
 function setSessionCookie(req: Request, res: Response, token: string) {
-  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const isHttps = isHttpsRequest(req);
   const parts = [
     `arsipku_session=${encodeURIComponent(token)}`,
     'Path=/',
@@ -282,7 +293,7 @@ function setSessionCookie(req: Request, res: Response, token: string) {
 }
 
 function clearSessionCookie(req: Request, res: Response) {
-  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const isHttps = isHttpsRequest(req);
   const parts = ['arsipku_session=', 'Path=/', 'HttpOnly', 'Max-Age=0'];
   if (isHttps) {
     parts.push('Secure', 'SameSite=None', 'Partitioned');

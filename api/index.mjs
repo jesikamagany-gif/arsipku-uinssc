@@ -67,7 +67,7 @@ var DATA_DIR = STORAGE_PATHS.dataDir;
 var UPLOADS_DIR = STORAGE_PATHS.uploadsDir;
 var DB_FILE = STORAGE_PATHS.dbFile;
 function getPostgresUrl() {
-  return (process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL || "").trim();
+  return (process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL_UNPOOLED || "").trim();
 }
 function getKvConfig() {
   const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").trim();
@@ -99,6 +99,11 @@ async function getPool() {
     connectionTimeoutMillis: 8e3,
     idleTimeoutMillis: 1e4,
     ssl: disableSsl ? false : { rejectUnauthorized: false }
+  });
+  pgPool.on("error", (err) => {
+    console.error("ARSIPKU PostgreSQL pool error:", err);
+    pgPool = null;
+    pgSchemaReady = false;
   });
   return pgPool;
 }
@@ -1281,8 +1286,15 @@ function parseCookies(cookieHeader) {
   }
   return result;
 }
+function isHttpsRequest(req) {
+  const forwardedProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
+  if (forwardedProto === "https") return true;
+  if (forwardedProto === "http") return false;
+  const socket = req.socket || req.connection;
+  return Boolean(socket?.encrypted || process.env.VERCEL);
+}
 function setSessionCookie(req, res, token) {
-  const isHttps = req.secure || req.headers["x-forwarded-proto"] === "https";
+  const isHttps = isHttpsRequest(req);
   const parts = [
     `arsipku_session=${encodeURIComponent(token)}`,
     "Path=/",
@@ -1297,7 +1309,7 @@ function setSessionCookie(req, res, token) {
   res.setHeader("Set-Cookie", parts.join("; "));
 }
 function clearSessionCookie(req, res) {
-  const isHttps = req.secure || req.headers["x-forwarded-proto"] === "https";
+  const isHttps = isHttpsRequest(req);
   const parts = ["arsipku_session=", "Path=/", "HttpOnly", "Max-Age=0"];
   if (isHttps) {
     parts.push("Secure", "SameSite=None", "Partitioned");
@@ -2283,14 +2295,17 @@ function normalizeVercelApiUrl(req) {
   parsed.searchParams.delete("route");
   parsed.searchParams.delete("__route");
   let pathname = parsed.pathname;
-  if (pathname === "/api" || pathname === "/api/index" || pathname === "/api/index.mjs" || pathname === "/api/[...route]" || pathname === "/api/%5B...route%5D") {
-    if (routeParam) {
-      pathname = `/api/${routeParam.replace(/^\/+/, "")}`;
+  if (pathname === "/" || pathname === "/api" || pathname === "/api/" || pathname === "/api/index" || pathname === "/api/index.mjs" || pathname === "/api/[...route]" || pathname === "/api/%5B...route%5D") {
+    if (routeParam !== null) {
+      const cleanRoute = routeParam.replace(/^\/+/, "").replace(/^api(?:\/+|$)/, "");
+      pathname = cleanRoute ? `/api/${cleanRoute}` : "/api/health";
     } else {
       const originalUri = req.headers["x-vercel-original-uri"] || req.headers["x-forwarded-uri"];
-      if (originalUri && originalUri.startsWith("/api/")) {
+      if (originalUri && originalUri.startsWith("/api/") && originalUri !== "/api/" && !originalUri.startsWith("/api/index")) {
         const origParsed = new URL(originalUri, "https://arsipku.internal");
         pathname = origParsed.pathname;
+      } else {
+        pathname = "/api/health";
       }
     }
   } else if (!pathname.startsWith("/api")) {
@@ -2302,7 +2317,9 @@ function normalizeVercelApiUrl(req) {
 async function handler(req, res) {
   try {
     const mutableReq = req;
-    mutableReq.url = normalizeVercelApiUrl(mutableReq);
+    const normalizedUrl = normalizeVercelApiUrl(mutableReq);
+    mutableReq.url = normalizedUrl;
+    mutableReq.originalUrl = normalizedUrl;
     const streamAlreadyDrained = mutableReq.readable === false || mutableReq.readableEnded === true;
     if (streamAlreadyDrained && !mutableReq._body) {
       const existingBody = mutableReq.body;

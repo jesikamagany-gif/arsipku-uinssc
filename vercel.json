@@ -4,8 +4,8 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/api",
-      "destination": "/api/health"
+      "source": "/api/(.*)",
+      "destination": "/api?__route=$1"
     },
     {
       "source": "/((?!api(?:/|$)).*)",
