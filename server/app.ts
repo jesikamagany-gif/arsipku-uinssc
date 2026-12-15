@@ -1470,10 +1470,12 @@ export function createApiApp() {
     }
     console.error('ARSIPKU API Error:', err);
     if (req.url.startsWith('/api')) {
-      const message =
-        err instanceof Error && err.message
-          ? err.message
-          : 'Terjadi kesalahan internal pada server database.';
+      let message = 'Terjadi kesalahan internal pada server database.';
+      if (err instanceof AggregateError && err.errors.length > 0 && err.errors[0] instanceof Error) {
+        message = err.errors[0].message || message;
+      } else if (err instanceof Error && err.message) {
+        message = err.message;
+      }
       return res.status(500).json({ error: message });
     }
     next(err);

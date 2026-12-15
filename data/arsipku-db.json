@@ -1,0 +1,661 @@
+{
+  "users": [
+    {
+      "id": "usr-admin-1",
+      "nama": "JESIKA MAGANY",
+      "email": "jesikamagany@gmail.com",
+      "role": "admin",
+      "jabatan": "Admin Tata Usaha",
+      "aktif": true,
+      "createdAt": "2026-12-14T10:35:15.259Z",
+      "passwordHash": "79749a090d82f5f7c46c52d64070cef8:32d7b6a4fcfb415ea22da0d8aebe95aa7af81c49d8404b84db3c7de4132b30c6e7b18c1a694042d1c189d65e740b3e7ec98de43c2d719487266b727de07fdb22"
+    }
+  ],
+  "letters": [
+    {
+      "id": "ltr-in-1",
+      "jenis": "masuk",
+      "nomorAgenda": "AGD/2026/001",
+      "nomorSurat": "B-1420/DJ.I/PP.00.9/10/2026",
+      "tanggalSurat": "2026-10-12",
+      "tanggalDiterima": "2026-10-14",
+      "asalSurat": "Direktorat Jenderal Pendidikan Islam Kemenag RI",
+      "perihal": "Undangan Rapat Koordinasi Transformasi Digital PTKIN",
+      "kategori": "Undangan Resmi",
+      "keterangan": "Disposisi ke Wakil Rektor I dan Kepala Pusat Teknologi Informasi.",
+      "status": "Selesai",
+      "file": {
+        "id": "6b3d2e98-b34a-4304-8110-33958853ab80",
+        "originalName": "undangan-rakor-kemenag.pdf",
+        "storedName": "undangan-rakor-kemenag.pdf",
+        "mimeType": "application/pdf",
+        "size": 938,
+        "uploadedAt": "2026-12-01T08:30:00.000Z",
+        "uploadedBy": "Tata Usaha UIN Siber"
+      },
+      "statusHistory": [
+        {
+          "id": "st-1",
+          "status": "Diterima",
+          "note": "Surat diterima melalui loket persuratan pusat.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-10-14T08:45:00.000Z"
+        },
+        {
+          "id": "st-2",
+          "status": "Dalam Proses",
+          "note": "Diteruskan untuk disposisi pimpinan.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-10-14T10:15:00.000Z"
+        },
+        {
+          "id": "st-3",
+          "status": "Menunggu Tanda Tangan",
+          "note": "Lembar disposisi menunggu paraf Kepala Bagian TU.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-10-15T09:00:00.000Z"
+        },
+        {
+          "id": "st-4",
+          "status": "Selesai",
+          "note": "Disposisi selesai dan diarsipkan.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-10-15T14:20:00.000Z"
+        }
+      ],
+      "createdAt": "2026-10-14T08:45:00.000Z",
+      "updatedAt": "2026-10-15T14:20:00.000Z"
+    },
+    {
+      "id": "ltr-in-2",
+      "jenis": "masuk",
+      "nomorAgenda": "AGD/2026/002",
+      "nomorSurat": "089/LLDIKTI-IV/KL/XI/2026",
+      "tanggalSurat": "2026-11-05",
+      "tanggalDiterima": "2026-11-06",
+      "asalSurat": "LLDIKTI Wilayah IV Jawa Barat & Banten",
+      "perihal": "Sosialisasi Pelaporan PDDikti Semester Ganjil 2026/2027",
+      "kategori": "Edaran",
+      "keterangan": "Perlu tindak lanjut oleh operator akademik fakultas.",
+      "status": "Selesai",
+      "file": null,
+      "statusHistory": [
+        {
+          "id": "st-5",
+          "status": "Diterima",
+          "note": "Surat masuk tercatat di buku agenda.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-11-06T09:10:00.000Z"
+        },
+        {
+          "id": "st-6",
+          "status": "Selesai",
+          "note": "Telah diteruskan ke Bagian Akademik.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-11-07T11:30:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-06T09:10:00.000Z",
+      "updatedAt": "2026-11-07T11:30:00.000Z"
+    },
+    {
+      "id": "ltr-in-3",
+      "jenis": "masuk",
+      "isStudentRequest": true,
+      "submittedByName": "Nadia Putri Rahmawati",
+      "nim": "2308102015",
+      "prodi": "PJJ Pendidikan Agama Islam",
+      "fakultas": "FITK",
+      "nomorAgenda": "AGD/2026/003",
+      "nomorSurat": "REQ-MHS/2026/003",
+      "tanggalSurat": "2026-12-02",
+      "tanggalDiterima": "2026-12-02",
+      "asalSurat": "Nadia Putri Rahmawati (NIM: 2308102015)",
+      "tujuanSurat": "MAN 1 Kota Cirebon",
+      "perihal": "Pengajuan Surat Izin Observasi & Penelitian Skripsi",
+      "kategori": "Surat Izin Penelitian",
+      "keterangan": "Untuk pengambilan data penelitian skripsi bulan Desember 2026.",
+      "status": "Menunggu Tanda Tangan",
+      "file": {
+        "id": "c87db7d7-77e5-4c7e-b9d7-ad920007f924",
+        "originalName": "izin-penelitian-mahasiswa.pdf",
+        "storedName": "izin-penelitian-mahasiswa.pdf",
+        "mimeType": "application/pdf",
+        "size": 914,
+        "uploadedAt": "2026-12-01T08:30:00.000Z",
+        "uploadedBy": "Tata Usaha UIN Siber"
+      },
+      "statusHistory": [
+        {
+          "id": "st-7",
+          "status": "Diterima",
+          "note": "Pengajuan surat mahasiswa diterima sistem.",
+          "updatedBy": "Nadia Putri Rahmawati",
+          "updatedByRole": "mahasiswa",
+          "timestamp": "2026-12-02T10:00:00.000Z"
+        },
+        {
+          "id": "st-8",
+          "status": "Dalam Proses",
+          "note": "Berkas diverifikasi dan draf surat izin penelitian sedang disusun.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-12-03T09:30:00.000Z"
+        },
+        {
+          "id": "st-9",
+          "status": "Menunggu Tanda Tangan",
+          "note": "Draf surat telah selesai dan diajukan ke Dekanat/Kabag TU untuk tanda tangan.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-12-04T13:15:00.000Z"
+        }
+      ],
+      "createdAt": "2026-12-02T10:00:00.000Z",
+      "updatedAt": "2026-12-04T13:15:00.000Z"
+    },
+    {
+      "id": "ltr-in-4",
+      "jenis": "masuk",
+      "isStudentRequest": true,
+      "submittedByName": "Muhammad Rizky Pratama",
+      "nim": "2408104088",
+      "prodi": "Informatika Siber",
+      "fakultas": "FST",
+      "nomorAgenda": "AGD/2026/004",
+      "nomorSurat": "REQ-MHS/2026/004",
+      "tanggalSurat": "2026-12-04",
+      "tanggalDiterima": "2026-12-04",
+      "asalSurat": "Muhammad Rizky Pratama (NIM: 2408104088)",
+      "tujuanSurat": "Diskominfo Kota Cirebon",
+      "perihal": "Pengajuan Surat Pengantar Magang / Praktik Kerja Lapangan",
+      "kategori": "Surat Pengantar Magang",
+      "keterangan": "Pelaksanaan magang mahasiswa semester V periode Januari - Maret 2027.",
+      "status": "Dalam Proses",
+      "file": null,
+      "statusHistory": [
+        {
+          "id": "st-10",
+          "status": "Diterima",
+          "note": "Permohonan pengantar magang diterima TU.",
+          "updatedBy": "Muhammad Rizky Pratama",
+          "updatedByRole": "mahasiswa",
+          "timestamp": "2026-12-04T14:20:00.000Z"
+        },
+        {
+          "id": "st-11",
+          "status": "Dalam Proses",
+          "note": "Sedang diproses pembuatan surat pengantar ke instansi tujuan.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-12-05T09:05:00.000Z"
+        }
+      ],
+      "createdAt": "2026-12-04T14:20:00.000Z",
+      "updatedAt": "2026-12-05T09:05:00.000Z"
+    },
+    {
+      "id": "ltr-in-5",
+      "jenis": "masuk",
+      "isStudentRequest": true,
+      "submittedByName": "Siti Aminah",
+      "nim": "2308103021",
+      "prodi": "Hukum Ekonomi Syariah",
+      "fakultas": "Fasya",
+      "nomorAgenda": "AGD/2026/005",
+      "nomorSurat": "REQ-MHS/2026/005",
+      "tanggalSurat": "2026-11-28",
+      "tanggalDiterima": "2026-11-28",
+      "asalSurat": "Siti Aminah (NIM: 2308103021)",
+      "tujuanSurat": "Kantor Beasiswa Bank Indonesia",
+      "perihal": "Permohonan Surat Rekomendasi Beasiswa GenBI 2026",
+      "kategori": "Surat Rekomendasi",
+      "keterangan": "Lampiran transkrip nilai sementara belum terunggah pada pengajuan awal.",
+      "status": "Ditolak",
+      "alasanPenolakan": "Lampiran KRS semester berjalan dan transkrip nilai IPK belum dilampirkan. Silakan ajukan ulang dengan melampirkan berkas PDF lengkap.",
+      "file": null,
+      "statusHistory": [
+        {
+          "id": "st-12",
+          "status": "Diterima",
+          "note": "Pengajuan surat rekomendasi diterima.",
+          "updatedBy": "Siti Aminah",
+          "updatedByRole": "mahasiswa",
+          "timestamp": "2026-11-28T11:00:00.000Z"
+        },
+        {
+          "id": "st-13",
+          "status": "Ditolak",
+          "note": "Ditolak: Lampiran KRS semester berjalan dan transkrip nilai IPK belum dilampirkan.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-11-29T10:30:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-28T11:00:00.000Z",
+      "updatedAt": "2026-11-29T10:30:00.000Z"
+    },
+    {
+      "id": "ltr-in-6",
+      "jenis": "masuk",
+      "nomorAgenda": "AGD/2026/006",
+      "nomorSurat": "421.4/112/DISDIK/XII/2026",
+      "tanggalSurat": "2026-12-05",
+      "tanggalDiterima": "2026-12-06",
+      "asalSurat": "Dinas Pendidikan Provinsi Jawa Barat",
+      "perihal": "Permintaan Kerja Sama Program PPL Terpadu 2027",
+      "kategori": "Kerja Sama",
+      "keterangan": "Mohon penjadwalan audiensi dengan Dekanat FITK.",
+      "status": "Diterima",
+      "file": null,
+      "statusHistory": [
+        {
+          "id": "st-14",
+          "status": "Diterima",
+          "note": "Surat diterima oleh bagian Tata Usaha hari ini.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-12-06T08:15:00.000Z"
+        }
+      ],
+      "createdAt": "2026-12-06T08:15:00.000Z",
+      "updatedAt": "2026-12-06T08:15:00.000Z"
+    },
+    {
+      "id": "ltr-out-1",
+      "jenis": "keluar",
+      "nomorSurat": "001/UINSIBER/ADM/X/2026",
+      "tanggalSurat": "2026-10-18",
+      "tujuanSurat": "Kepala Biro AUAK UIN Siber Syekh Nurjati Cirebon",
+      "namaPenerima": "Kepala Biro AUAK",
+      "penanggungJawab": "Dr. H. Ahmad Fauzi, M.Ag.",
+      "perihal": "Laporan Rekapitulasi Kehadiran Tenaga Kependidikan Oktober 2026",
+      "kategori": "Laporan Internal",
+      "keterangan": "Laporan bulanan kepegawaian.",
+      "status": "Selesai",
+      "file": null,
+      "statusHistory": [
+        {
+          "id": "st-o1",
+          "status": "Dalam Proses",
+          "note": "Draf surat disusun oleh staf TU.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-10-17T10:00:00.000Z"
+        },
+        {
+          "id": "st-o2",
+          "status": "Selesai",
+          "note": "Ditandatangani dan dikirim.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-10-18T15:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-10-17T10:00:00.000Z",
+      "updatedAt": "2026-10-18T15:00:00.000Z"
+    },
+    {
+      "id": "ltr-out-2",
+      "jenis": "keluar",
+      "nomorSurat": "002/UINSIBER/AKD/XI/2026",
+      "tanggalSurat": "2026-11-12",
+      "tujuanSurat": "Seluruh Ketua Program Studi",
+      "namaPenerima": "Ketua Program Studi S1 & PJJ",
+      "penanggungJawab": "Wakil Rektor I Bidang Akademik",
+      "perihal": "Edaran Jadwal Ujian Akhir Semester Ganjil Tahun Akademik 2026/2027",
+      "kategori": "Surat Edaran",
+      "keterangan": "Distribusi resmi melalui portal akademik dan persuratan.",
+      "status": "Selesai",
+      "file": null,
+      "statusHistory": [
+        {
+          "id": "st-o3",
+          "status": "Dalam Proses",
+          "note": "Penyusunan edaran jadwal UAS.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-11-11T09:00:00.000Z"
+        },
+        {
+          "id": "st-o4",
+          "status": "Selesai",
+          "note": "Disahkan dan didistribusikan ke seluruh prodi.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-11-12T14:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-11T09:00:00.000Z",
+      "updatedAt": "2026-11-12T14:00:00.000Z"
+    },
+    {
+      "id": "ltr-out-3",
+      "jenis": "keluar",
+      "nomorSurat": "003/UINSIBER/ADM/XII/2026",
+      "tanggalSurat": "2026-12-01",
+      "tujuanSurat": "Tim Penjaminan Mutu Internal",
+      "namaPenerima": "Ketua LPM UIN Siber Syekh Nurjati Cirebon",
+      "penanggungJawab": "Dr. H. Ahmad Fauzi, M.Ag.",
+      "perihal": "Surat Tugas Tim Pendamping Akreditasi Program Studi PJJ",
+      "kategori": "Surat Tugas",
+      "keterangan": "Berlaku tanggal 1 s.d. 20 Desember 2026.",
+      "status": "Selesai",
+      "file": {
+        "id": "14308b6b-c753-4632-b6ce-15db2896e2c8",
+        "originalName": "surat-tugas-akreditasi.pdf",
+        "storedName": "surat-tugas-akreditasi.pdf",
+        "mimeType": "application/pdf",
+        "size": 931,
+        "uploadedAt": "2026-12-01T08:30:00.000Z",
+        "uploadedBy": "Tata Usaha UIN Siber"
+      },
+      "statusHistory": [
+        {
+          "id": "st-o5",
+          "status": "Diterima",
+          "note": "Permohonan penerbitan surat tugas dicatat.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-12-01T08:00:00.000Z"
+        },
+        {
+          "id": "st-o6",
+          "status": "Dalam Proses",
+          "note": "Draf surat tugas selesai disusun.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-12-01T10:30:00.000Z"
+        },
+        {
+          "id": "st-o7",
+          "status": "Menunggu Tanda Tangan",
+          "note": "Menunggu tanda tangan Kepala Bagian TU.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-12-01T13:00:00.000Z"
+        },
+        {
+          "id": "st-o8",
+          "status": "Selesai",
+          "note": "Surat tugas telah ditandatangani dan diarsipkan.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-12-01T15:45:00.000Z"
+        }
+      ],
+      "createdAt": "2026-12-01T08:00:00.000Z",
+      "updatedAt": "2026-12-01T15:45:00.000Z"
+    },
+    {
+      "id": "ltr-out-4",
+      "jenis": "keluar",
+      "nomorSurat": "004/UINSIBER/KMH/XII/2026",
+      "tanggalSurat": "2026-12-04",
+      "tujuanSurat": "Pusat Layanan Pembiayaan Pendidikan Kemendikbudristek",
+      "namaPenerima": "Koordinator Beasiswa KIP-Kuliah",
+      "penanggungJawab": "Bagian Kemahasiswaan & Alumni",
+      "perihal": "Pengantar Usulan Pencairan Beasiswa KIP-Kuliah Tahap II",
+      "kategori": "Surat Pengantar",
+      "keterangan": "Menunggu tanda tangan Wakil Rektor III.",
+      "status": "Menunggu Tanda Tangan",
+      "file": null,
+      "statusHistory": [
+        {
+          "id": "st-o9",
+          "status": "Dalam Proses",
+          "note": "Verifikasi daftar penerima KIP-Kuliah.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-12-04T09:00:00.000Z"
+        },
+        {
+          "id": "st-o10",
+          "status": "Menunggu Tanda Tangan",
+          "note": "Dokumen telah naik ke meja Wakil Rektor III.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-12-05T11:20:00.000Z"
+        }
+      ],
+      "createdAt": "2026-12-04T09:00:00.000Z",
+      "updatedAt": "2026-12-05T11:20:00.000Z"
+    },
+    {
+      "id": "ltr-out-5",
+      "jenis": "keluar",
+      "nomorSurat": "005/UINSIBER/ADM/XII/2026",
+      "tanggalSurat": "2026-12-05",
+      "tujuanSurat": "Orang Tua / Wali Mahasiswa Penerima Beasiswa",
+      "namaPenerima": "Fajar Hidayatullah (NIM: 2408101009)",
+      "penanggungJawab": "Dr. H. Ahmad Fauzi, M.Ag.",
+      "perihal": "Surat Keterangan Aktif Kuliah Semester Ganjil 2026/2027",
+      "kategori": "Surat Keterangan",
+      "keterangan": "Untuk keperluan administrasi tunjangan instansi orang tua.",
+      "status": "Selesai",
+      "file": {
+        "id": "2bbf0315-b1d0-440d-8359-4b4354862596",
+        "originalName": "surat-keterangan-aktif.pdf",
+        "storedName": "surat-keterangan-aktif.pdf",
+        "mimeType": "application/pdf",
+        "size": 919,
+        "uploadedAt": "2026-12-01T08:30:00.000Z",
+        "uploadedBy": "Tata Usaha UIN Siber"
+      },
+      "statusHistory": [
+        {
+          "id": "st-o11",
+          "status": "Diterima",
+          "note": "Permohonan keterangan aktif diterima.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-12-05T08:30:00.000Z"
+        },
+        {
+          "id": "st-o12",
+          "status": "Selesai",
+          "note": "Surat selesai dicetak dan ditandatangani.",
+          "updatedBy": "Staf Tata Usaha",
+          "updatedByRole": "admin",
+          "timestamp": "2026-12-05T16:10:00.000Z"
+        }
+      ],
+      "createdAt": "2026-12-05T08:30:00.000Z",
+      "updatedAt": "2026-12-05T16:10:00.000Z"
+    }
+  ],
+  "letterNumbers": [
+    {
+      "id": "num-1",
+      "nomorSurat": "001/UINSIBER/ADM/X/2026",
+      "nomorUrut": 1,
+      "kodeLembaga": "UINSIBER",
+      "kodeBagian": "ADM",
+      "bulanRomawi": "X",
+      "tahun": 2026,
+      "letterId": "ltr-out-1",
+      "perihal": "Laporan Rekapitulasi Kehadiran Tenaga Kependidikan Oktober 2026",
+      "createdBy": "Staf Tata Usaha",
+      "createdAt": "2026-10-18T10:00:00.000Z"
+    },
+    {
+      "id": "num-2",
+      "nomorSurat": "002/UINSIBER/AKD/XI/2026",
+      "nomorUrut": 2,
+      "kodeLembaga": "UINSIBER",
+      "kodeBagian": "AKD",
+      "bulanRomawi": "XI",
+      "tahun": 2026,
+      "letterId": "ltr-out-2",
+      "perihal": "Edaran Jadwal Ujian Akhir Semester Ganjil Tahun Akademik 2026/2027",
+      "createdBy": "Staf Tata Usaha",
+      "createdAt": "2026-11-12T09:00:00.000Z"
+    },
+    {
+      "id": "num-3",
+      "nomorSurat": "003/UINSIBER/ADM/XII/2026",
+      "nomorUrut": 3,
+      "kodeLembaga": "UINSIBER",
+      "kodeBagian": "ADM",
+      "bulanRomawi": "XII",
+      "tahun": 2026,
+      "letterId": "ltr-out-3",
+      "perihal": "Surat Tugas Tim Pendamping Akreditasi Program Studi PJJ",
+      "createdBy": "Staf Tata Usaha",
+      "createdAt": "2026-12-01T08:00:00.000Z"
+    },
+    {
+      "id": "num-4",
+      "nomorSurat": "004/UINSIBER/KMH/XII/2026",
+      "nomorUrut": 4,
+      "kodeLembaga": "UINSIBER",
+      "kodeBagian": "KMH",
+      "bulanRomawi": "XII",
+      "tahun": 2026,
+      "letterId": "ltr-out-4",
+      "perihal": "Pengantar Usulan Pencairan Beasiswa KIP-Kuliah Tahap II",
+      "createdBy": "Staf Tata Usaha",
+      "createdAt": "2026-12-04T09:00:00.000Z"
+    },
+    {
+      "id": "num-5",
+      "nomorSurat": "005/UINSIBER/ADM/XII/2026",
+      "nomorUrut": 5,
+      "kodeLembaga": "UINSIBER",
+      "kodeBagian": "ADM",
+      "bulanRomawi": "XII",
+      "tahun": 2026,
+      "letterId": "ltr-out-5",
+      "perihal": "Surat Keterangan Aktif Kuliah Semester Ganjil 2026/2027",
+      "createdBy": "Staf Tata Usaha",
+      "createdAt": "2026-12-05T08:30:00.000Z"
+    }
+  ],
+  "settings": {
+    "namaLembaga": "Universitas Islam Negeri Siber Syekh Nurjati Cirebon",
+    "singkatanLembaga": "UIN Siber Syekh Nurjati Cirebon",
+    "alamatLembaga": "Jl. Perjuangan, Sunyaragi, Kec. Kesambi, Kota Cirebon, Jawa Barat 45132",
+    "telepon": "(0231) 481264",
+    "emailLembaga": "tu@uinsiber.ac.id",
+    "website": "https://uinsiber.ac.id",
+    "logoDataUrl": "",
+    "kodeLembaga": "UINSIBER",
+    "kodeBagian": "ADM",
+    "kodeBagianList": [
+      "ADM",
+      "AKD",
+      "KMH",
+      "KEU",
+      "UMM"
+    ],
+    "formatNomorSurat": "{NOMOR}/{LEMBAGA}/{BAGIAN}/{ROMAWI}/{TAHUN}",
+    "digitNomorUrut": 3,
+    "resetTahunan": true,
+    "namaPimpinan": "Dr. H. Ahmad Fauzi, M.Ag.",
+    "jabatanPimpinan": "Kepala Bagian Tata Usaha & Administrasi Umum",
+    "nipPimpinan": "197604122003121002"
+  },
+  "activities": [
+    {
+      "id": "0841ff74-1d8d-4d4e-8bb6-c35e99f2edb3",
+      "userId": "usr-admin-1",
+      "userName": "JESIKA MAGANY",
+      "userRole": "admin",
+      "action": "Masuk ke sistem ARSIPKU",
+      "target": "Portal Admin TU",
+      "timestamp": "2026-12-14T10:41:57.951Z"
+    },
+    {
+      "id": "521646e2-a355-49a4-8b4c-acfea417c75a",
+      "userId": "usr-admin-1",
+      "userName": "JESIKA MAGANY",
+      "userRole": "admin",
+      "action": "Masuk ke sistem ARSIPKU",
+      "target": "Portal Admin TU",
+      "timestamp": "2026-12-14T10:35:33.059Z"
+    },
+    {
+      "id": "c6bc6642-fc17-4b7f-85a8-4c5270d1abd1",
+      "userId": "usr-admin-1",
+      "userName": "JESIKA MAGANY",
+      "userRole": "admin",
+      "action": "Mengaktifkan akun Admin TU pertama",
+      "target": "jesikamagany@gmail.com",
+      "timestamp": "2026-12-14T10:35:15.345Z"
+    },
+    {
+      "id": "act-1",
+      "userId": "usr-admin-1",
+      "userName": "Staf Tata Usaha Pusat",
+      "userRole": "admin",
+      "action": "Mencatat surat masuk baru",
+      "target": "421.4/112/DISDIK/XII/2026 - Kerja Sama PPL Terpadu",
+      "timestamp": "2026-12-06T08:15:00.000Z"
+    },
+    {
+      "id": "act-2",
+      "userId": "usr-admin-1",
+      "userName": "Staf Tata Usaha Pusat",
+      "userRole": "admin",
+      "action": "Menyelesaikan penerbitan surat keluar",
+      "target": "005/UINSIBER/ADM/XII/2026",
+      "timestamp": "2026-12-05T16:10:00.000Z"
+    },
+    {
+      "id": "act-3",
+      "userId": "usr-admin-1",
+      "userName": "Staf Tata Usaha Pusat",
+      "userRole": "admin",
+      "action": "Memperbarui status ke Menunggu Tanda Tangan",
+      "target": "004/UINSIBER/KMH/XII/2026",
+      "timestamp": "2026-12-05T11:20:00.000Z"
+    },
+    {
+      "id": "act-4",
+      "userId": "usr-admin-1",
+      "userName": "Staf Tata Usaha Pusat",
+      "userRole": "admin",
+      "action": "Memproses pengajuan surat mahasiswa",
+      "target": "REQ-MHS/2026/004 - Muhammad Rizky Pratama",
+      "timestamp": "2026-12-05T09:05:00.000Z"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "notif-1",
+      "title": "Surat Masuk Baru Dicatat",
+      "message": "Surat dari Dinas Pendidikan Provinsi Jawa Barat telah diterima.",
+      "statusType": "Diterima",
+      "letterId": "ltr-in-6",
+      "forRole": "admin",
+      "readByUserIds": [],
+      "timestamp": "2026-12-06T08:15:00.000Z"
+    },
+    {
+      "id": "notif-2",
+      "title": "Menunggu Tanda Tangan",
+      "message": "Surat 004/UINSIBER/KMH/XII/2026 menunggu tanda tangan pimpinan.",
+      "statusType": "Menunggu Tanda Tangan",
+      "letterId": "ltr-out-4",
+      "forRole": "admin",
+      "readByUserIds": [],
+      "timestamp": "2026-12-05T11:20:00.000Z"
+    },
+    {
+      "id": "notif-3",
+      "title": "Surat Selesai Diterbitkan",
+      "message": "Surat Keterangan Aktif Kuliah (005/UINSIBER/ADM/XII/2026) siap diunduh.",
+      "statusType": "Selesai",
+      "letterId": "ltr-out-5",
+      "forRole": "all",
+      "readByUserIds": [],
+      "timestamp": "2026-12-05T16:10:00.000Z"
+    }
+  ]
+}

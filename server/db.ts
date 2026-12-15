@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Pool } from 'pg';
+import type { Pool as PgPool } from 'pg';
 import type {
   ActivityItem,
   AttachmentFile,
@@ -122,20 +122,27 @@ export function getStorageDriver(): StorageDriver {
   return 'file';
 }
 
-let pgPool: Pool | null = null;
+let pgPool: PgPool | null = null;
 let pgSchemaReady = false;
 
-function getPool(): Pool {
+async function getPool(): Promise<PgPool> {
   if (pgPool) return pgPool;
+  const pgMod = await import('pg');
+  const PoolCtor = pgMod.Pool || pgMod.default?.Pool;
+  if (!PoolCtor) {
+    throw new Error('Driver PostgreSQL (pg) tidak dapat dimuat.');
+  }
   const connectionString = getPostgresUrl();
   const disableSsl =
     connectionString.includes('localhost') ||
     connectionString.includes('127.0.0.1') ||
     connectionString.includes('sslmode=disable');
 
-  pgPool = new Pool({
+  pgPool = new PoolCtor({
     connectionString,
     max: 5,
+    connectionTimeoutMillis: 8000,
+    idleTimeoutMillis: 10000,
     ssl: disableSsl ? false : { rejectUnauthorized: false },
   });
   return pgPool;
@@ -143,7 +150,7 @@ function getPool(): Pool {
 
 async function ensurePgSchema(): Promise<void> {
   if (pgSchemaReady) return;
-  const pool = getPool();
+  const pool = await getPool();
   await pool.query(`
     CREATE TABLE IF NOT EXISTS arsipku_store (
       id TEXT PRIMARY KEY,
@@ -192,9 +199,11 @@ export function hashPassword(password: string): string {
 }
 
 export function verifyPassword(password: string, storedHash: string): boolean {
+  if (!password || !storedHash || typeof storedHash !== 'string') return false;
   const parts = storedHash.split(':');
   if (parts.length !== 2) return false;
   const [salt, originalHex] = parts;
+  if (!salt || !originalHex) return false;
   const derived = crypto.scryptSync(password, salt, 64);
   const original = Buffer.from(originalHex, 'hex');
   if (derived.length !== original.length) return false;
@@ -936,7 +945,7 @@ export async function getSessionSecret(): Promise<string> {
   const driver = getStorageDriver();
   if (driver === 'postgres') {
     await ensurePgSchema();
-    const pool = getPool();
+    const pool = await getPool();
     const res = await pool.query<{ data: { secret?: string } }>(
       'SELECT data FROM arsipku_store WHERE id = $1',
       ['session_secret']
@@ -983,7 +992,7 @@ export async function loadDb(): Promise<DatabaseSchema> {
 
   if (driver === 'postgres') {
     await ensurePgSchema();
-    const pool = getPool();
+    const pool = await getPool();
     const res = await pool.query<{ data: DatabaseSchema }>(
       'SELECT data FROM arsipku_store WHERE id = $1',
       ['main']
@@ -1069,7 +1078,7 @@ export async function saveDb(db: DatabaseSchema): Promise<void> {
 
   if (driver === 'postgres') {
     await ensurePgSchema();
-    const pool = getPool();
+    const pool = await getPool();
     await pool.query(
       `INSERT INTO arsipku_store (id, data, updated_at)
        VALUES ($1, $2::jsonb, NOW())
@@ -1118,7 +1127,7 @@ export async function saveUploadedFileBuffer(
 
   if (driver === 'postgres') {
     await ensurePgSchema();
-    const pool = getPool();
+    const pool = await getPool();
     await pool.query(
       `INSERT INTO arsipku_files (stored_name, original_name, mime_type, data_base64, size_bytes)
        VALUES ($1, $2, $3, $4, $5)
@@ -1151,7 +1160,7 @@ export async function readUploadedFileBuffer(
   const driver = getStorageDriver();
   if (driver === 'postgres') {
     await ensurePgSchema();
-    const pool = getPool();
+    const pool = await getPool();
     const res = await pool.query<{
       original_name: string;
       mime_type: string;

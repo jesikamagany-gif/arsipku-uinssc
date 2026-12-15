@@ -192,7 +192,7 @@ export function LoginPage({
       <div className="flex-1 flex items-center justify-center p-6 sm:p-10 lg:p-14 bg-white">
         <div className="w-full max-w-md">
           {/* Segmented Mode Switcher */}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg mb-7">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 bg-slate-100 rounded-lg mb-7">
             <button
               type="button"
               onClick={() => {
@@ -276,6 +276,10 @@ export function LoginPage({
                     <input
                       type="email"
                       required
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      autoComplete="email"
                       value={adminEmail}
                       onChange={(e) => setAdminEmail(e.target.value)}
                       className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-500"
@@ -348,6 +352,10 @@ export function LoginPage({
                     <input
                       type="email"
                       required
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-500"
@@ -363,6 +371,7 @@ export function LoginPage({
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
+                      autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="w-full pl-10 pr-10 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-sky-500"
