@@ -67,7 +67,17 @@ var DATA_DIR = STORAGE_PATHS.dataDir;
 var UPLOADS_DIR = STORAGE_PATHS.uploadsDir;
 var DB_FILE = STORAGE_PATHS.dbFile;
 function getPostgresUrl() {
-  return (process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL_UNPOOLED || "").trim();
+  const directUrl = (process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL_UNPOOLED || process.env.STORAGE_POSTGRES_URL || process.env.STORAGE_DATABASE_URL || process.env.STORAGE_PRISMA_URL || process.env.PRISMA_DATABASE_URL || process.env.NEON_DATABASE_URL || "").trim();
+  if (directUrl) return directUrl;
+  const pgHost = (process.env.PGHOST || "").trim();
+  const pgUser = (process.env.PGUSER || "").trim();
+  const pgPassword = (process.env.PGPASSWORD || "").trim();
+  const pgDatabase = (process.env.PGDATABASE || "").trim();
+  const pgPort = (process.env.PGPORT || "5432").trim();
+  if (pgHost && pgUser && pgPassword && pgDatabase) {
+    return `postgresql://${encodeURIComponent(pgUser)}:${encodeURIComponent(pgPassword)}@${pgHost}:${pgPort}/${encodeURIComponent(pgDatabase)}`;
+  }
+  return "";
 }
 function getKvConfig() {
   const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").trim();
@@ -880,12 +890,19 @@ function syncEnvAdmin(db) {
   }
   return false;
 }
-var fallbackSecret = process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16 ? process.env.SESSION_SECRET : crypto.randomBytes(32).toString("hex");
+function resolveEnvSessionSecret() {
+  const raw = (process.env.SESSION_SECRET || "").trim();
+  if (!raw) return null;
+  if (raw.length >= 32) return raw;
+  return crypto.createHash("sha256").update(raw, "utf8").digest("hex");
+}
+var fallbackSecret = resolveEnvSessionSecret() || crypto.randomBytes(32).toString("hex");
 var cachedDb = null;
 var cachedSessionSecret = null;
 async function getSessionSecret() {
-  if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
-    return process.env.SESSION_SECRET;
+  const envSecret = resolveEnvSessionSecret();
+  if (envSecret) {
+    return envSecret;
   }
   if (cachedSessionSecret) return cachedSessionSecret;
   const driver = getStorageDriver();
@@ -926,6 +943,23 @@ async function getSessionSecret() {
     const recheck = await kvCommand(["GET", "arsipku:session_secret"]);
     cachedSessionSecret = typeof recheck === "string" && recheck.length >= 32 ? recheck : generated;
     return cachedSessionSecret;
+  }
+  if (!process.env.VERCEL) {
+    const secretFile = path.resolve(DATA_DIR, ".session-secret");
+    try {
+      if (fs.existsSync(secretFile)) {
+        const stored = fs.readFileSync(secretFile, "utf8").trim();
+        if (stored.length >= 32) {
+          cachedSessionSecret = stored;
+          return stored;
+        }
+      }
+      if (!fs.existsSync(DATA_DIR)) {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+      }
+      fs.writeFileSync(secretFile, fallbackSecret, { encoding: "utf8", mode: 384 });
+    } catch {
+    }
   }
   cachedSessionSecret = fallbackSecret;
   return cachedSessionSecret;
@@ -1293,6 +1327,12 @@ function isHttpsRequest(req) {
   const socket = req.socket || req.connection;
   return Boolean(socket?.encrypted || process.env.VERCEL);
 }
+function isCrossSiteIframeContext(req) {
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase();
+  const secFetchSite = String(req.headers["sec-fetch-site"] || "").toLowerCase();
+  const secFetchDest = String(req.headers["sec-fetch-dest"] || "").toLowerCase();
+  return host.includes(".run.app") || secFetchSite === "cross-site" || secFetchDest === "iframe";
+}
 function setSessionCookie(req, res, token) {
   const isHttps = isHttpsRequest(req);
   const parts = [
@@ -1301,8 +1341,10 @@ function setSessionCookie(req, res, token) {
     "HttpOnly",
     `Max-Age=${7 * 24 * 60 * 60}`
   ];
-  if (isHttps) {
+  if (isHttps && isCrossSiteIframeContext(req)) {
     parts.push("Secure", "SameSite=None", "Partitioned");
+  } else if (isHttps) {
+    parts.push("Secure", "SameSite=Lax");
   } else {
     parts.push("SameSite=Lax");
   }
@@ -1311,8 +1353,10 @@ function setSessionCookie(req, res, token) {
 function clearSessionCookie(req, res) {
   const isHttps = isHttpsRequest(req);
   const parts = ["arsipku_session=", "Path=/", "HttpOnly", "Max-Age=0"];
-  if (isHttps) {
+  if (isHttps && isCrossSiteIframeContext(req)) {
     parts.push("Secure", "SameSite=None", "Partitioned");
+  } else if (isHttps) {
+    parts.push("Secure", "SameSite=Lax");
   } else {
     parts.push("SameSite=Lax");
   }
@@ -1336,22 +1380,25 @@ function createApiApp() {
       next();
     })
   );
+  function extractTokenFromRequest(req) {
+    const authHeader = String(req.headers.authorization || "");
+    const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (bearerMatch && bearerMatch[1]) {
+      return { token: bearerMatch[1].trim(), usedCookie: false };
+    }
+    const cookies = parseCookies(req.headers.cookie);
+    if (cookies.arsipku_session) {
+      return { token: cookies.arsipku_session.trim(), usedCookie: true };
+    }
+    return { token: "", usedCookie: false };
+  }
   const requireAuth = asyncHandler(async (req, res, next) => {
     const db = req.db;
-    let token = "";
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      token = authHeader.slice(7).trim();
-    } else {
-      const cookies = parseCookies(req.headers.cookie);
-      if (cookies.arsipku_session) {
-        token = cookies.arsipku_session;
-      }
-      if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
-        const hasCustomHeader = req.headers["x-requested-with"] === "XMLHttpRequest";
-        if (!hasCustomHeader) {
-          return res.status(403).json({ error: "Header keamanan permintaan tidak valid." });
-        }
+    const { token, usedCookie } = extractTokenFromRequest(req);
+    if (usedCookie && ["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
+      const hasCustomHeader = req.headers["x-requested-with"] === "XMLHttpRequest";
+      if (!hasCustomHeader) {
+        return res.status(403).json({ error: "Header keamanan permintaan tidak valid." });
       }
     }
     if (!token) {
@@ -1360,10 +1407,16 @@ function createApiApp() {
     const secret = await getSessionSecret();
     const payload = verifyToken(token, secret);
     if (!payload) {
+      if (usedCookie || req.headers.cookie?.includes("arsipku_session=")) {
+        clearSessionCookie(req, res);
+      }
       return res.status(401).json({ error: "Sesi tidak valid atau telah kedaluwarsa." });
     }
     const user = db.users.find((u) => u.id === payload.userId && u.aktif);
     if (!user) {
+      if (usedCookie || req.headers.cookie?.includes("arsipku_session=")) {
+        clearSessionCookie(req, res);
+      }
       return res.status(401).json({ error: "Akun tidak ditemukan atau dinonaktifkan." });
     }
     req.currentUser = user;
@@ -1375,16 +1428,36 @@ function createApiApp() {
     }
     next();
   }
-  app2.get("/api/auth/status", (req, res) => {
-    const db = req.db;
-    const hasAdmin = db.users.some((u) => u.role === "admin");
-    res.json({
-      needsAdminSetup: !hasAdmin,
-      institutionName: db.settings.namaLembaga,
-      hasUsers: db.users.length > 0,
-      storageDriver: getStorageDriver()
-    });
-  });
+  app2.get(
+    "/api/auth/status",
+    asyncHandler(async (req, res) => {
+      const db = req.db;
+      const hasAdmin = db.users.some((u) => u.role === "admin");
+      let activeUser = null;
+      const { token, usedCookie } = extractTokenFromRequest(req);
+      if (token) {
+        const secret = await getSessionSecret();
+        const payload = verifyToken(token, secret);
+        if (payload) {
+          const found = db.users.find((u) => u.id === payload.userId && u.aktif);
+          if (found) {
+            activeUser = toPublicUser(found);
+          }
+        }
+        if (usedCookie && !activeUser) {
+          clearSessionCookie(req, res);
+        }
+      }
+      res.json({
+        needsAdminSetup: !hasAdmin,
+        institutionName: db.settings.namaLembaga,
+        hasUsers: db.users.length > 0,
+        storageDriver: getStorageDriver(),
+        authenticated: Boolean(activeUser),
+        user: activeUser
+      });
+    })
+  );
   app2.post(
     "/api/auth/setup-admin",
     asyncHandler(async (req, res) => {

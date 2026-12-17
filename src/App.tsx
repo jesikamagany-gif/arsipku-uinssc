@@ -30,7 +30,7 @@ import { PenomoranView } from './components/PenomoranView.tsx';
 import { SuratKeluarView } from './components/SuratKeluarView.tsx';
 import { SuratMasukView } from './components/SuratMasukView.tsx';
 import { UinCrest } from './components/UinCrest.tsx';
-import { apiRequest, formatDateTimeId, setAuthToken } from './lib/api.ts';
+import { apiRequest, formatDateTimeId, setAuthToken, setUnauthorizedHandler } from './lib/api.ts';
 import type {
   DashboardStats,
   InstitutionSettings,
@@ -85,12 +85,28 @@ export default function App() {
     }, 4000);
   }, []);
 
-  // Check initial auth status and session cookie
+  useEffect(() => {
+    setUnauthorizedHandler((message) => {
+      setAuthToken(null);
+      setUser(null);
+      setStats(null);
+      setLetters([]);
+      setStartupError(message);
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  // Check initial auth status and restore active session cookie before rendering dashboard
   useEffect(() => {
     async function init() {
       try {
         const [statusRes, instRes] = await Promise.all([
-          apiRequest<{ needsAdminSetup: boolean; institutionName: string }>('/api/auth/status'),
+          apiRequest<{
+            needsAdminSetup: boolean;
+            institutionName: string;
+            authenticated?: boolean;
+            user?: UserPublic | null;
+          }>('/api/auth/status'),
           apiRequest<{ namaLembaga: string; logoDataUrl: string }>('/api/institution-public'),
         ]);
         setStartupError(null);
@@ -98,14 +114,21 @@ export default function App() {
         setPublicInstName(instRes.namaLembaga || statusRes.institutionName);
         setPublicLogoUrl(instRes.logoDataUrl || '');
 
-        try {
-          const me = await apiRequest<{ user: UserPublic }>('/api/auth/me');
-          setUser(me.user);
-          if (me.user.role === 'mahasiswa') {
+        if (statusRes.authenticated && statusRes.user) {
+          setUser(statusRes.user);
+          if (statusRes.user.role === 'mahasiswa') {
             setActivePage('ajukan-surat');
           }
-        } catch {
-          // Not logged in yet
+        } else {
+          try {
+            const me = await apiRequest<{ user: UserPublic }>('/api/auth/me');
+            setUser(me.user);
+            if (me.user.role === 'mahasiswa') {
+              setActivePage('ajukan-surat');
+            }
+          } catch {
+            // Not logged in yet
+          }
         }
       } catch (err: unknown) {
         setStartupError(

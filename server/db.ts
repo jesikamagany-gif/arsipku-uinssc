@@ -99,14 +99,30 @@ export const UPLOADS_DIR = STORAGE_PATHS.uploadsDir;
 export const DB_FILE = STORAGE_PATHS.dbFile;
 
 function getPostgresUrl(): string {
-  return (
+  const directUrl = (
     process.env.DATABASE_URL ||
     process.env.POSTGRES_URL ||
     process.env.POSTGRES_PRISMA_URL ||
     process.env.POSTGRES_URL_NON_POOLING ||
     process.env.DATABASE_URL_UNPOOLED ||
+    process.env.STORAGE_POSTGRES_URL ||
+    process.env.STORAGE_DATABASE_URL ||
+    process.env.STORAGE_PRISMA_URL ||
+    process.env.PRISMA_DATABASE_URL ||
+    process.env.NEON_DATABASE_URL ||
     ''
   ).trim();
+  if (directUrl) return directUrl;
+
+  const pgHost = (process.env.PGHOST || '').trim();
+  const pgUser = (process.env.PGUSER || '').trim();
+  const pgPassword = (process.env.PGPASSWORD || '').trim();
+  const pgDatabase = (process.env.PGDATABASE || '').trim();
+  const pgPort = (process.env.PGPORT || '5432').trim();
+  if (pgHost && pgUser && pgPassword && pgDatabase) {
+    return `postgresql://${encodeURIComponent(pgUser)}:${encodeURIComponent(pgPassword)}@${pgHost}:${pgPort}/${encodeURIComponent(pgDatabase)}`;
+  }
+  return '';
 }
 
 function getKvConfig(): { url: string; token: string } | null {
@@ -935,17 +951,23 @@ function syncEnvAdmin(db: DatabaseSchema): boolean {
   return false;
 }
 
+function resolveEnvSessionSecret(): string | null {
+  const raw = (process.env.SESSION_SECRET || '').trim();
+  if (!raw) return null;
+  if (raw.length >= 32) return raw;
+  return crypto.createHash('sha256').update(raw, 'utf8').digest('hex');
+}
+
 const fallbackSecret =
-  process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
-    ? process.env.SESSION_SECRET
-    : crypto.randomBytes(32).toString('hex');
+  resolveEnvSessionSecret() || crypto.randomBytes(32).toString('hex');
 
 let cachedDb: DatabaseSchema | null = null;
 let cachedSessionSecret: string | null = null;
 
 export async function getSessionSecret(): Promise<string> {
-  if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
-    return process.env.SESSION_SECRET;
+  const envSecret = resolveEnvSessionSecret();
+  if (envSecret) {
+    return envSecret;
   }
   if (cachedSessionSecret) return cachedSessionSecret;
 
@@ -988,6 +1010,25 @@ export async function getSessionSecret(): Promise<string> {
     const recheck = await kvCommand(['GET', 'arsipku:session_secret']);
     cachedSessionSecret = typeof recheck === 'string' && recheck.length >= 32 ? recheck : generated;
     return cachedSessionSecret;
+  }
+
+  if (!process.env.VERCEL) {
+    const secretFile = path.resolve(DATA_DIR, '.session-secret');
+    try {
+      if (fs.existsSync(secretFile)) {
+        const stored = fs.readFileSync(secretFile, 'utf8').trim();
+        if (stored.length >= 32) {
+          cachedSessionSecret = stored;
+          return stored;
+        }
+      }
+      if (!fs.existsSync(DATA_DIR)) {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+      }
+      fs.writeFileSync(secretFile, fallbackSecret, { encoding: 'utf8', mode: 0o600 });
+    } catch {
+      // Fall back to in-memory secret if disk is read-only
+    }
   }
 
   cachedSessionSecret = fallbackSecret;

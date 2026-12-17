@@ -276,6 +276,17 @@ function isHttpsRequest(req: Request): boolean {
   return Boolean(socket?.encrypted || process.env.VERCEL);
 }
 
+function isCrossSiteIframeContext(req: Request): boolean {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase();
+  const secFetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  const secFetchDest = String(req.headers['sec-fetch-dest'] || '').toLowerCase();
+  return (
+    host.includes('.run.app') ||
+    secFetchSite === 'cross-site' ||
+    secFetchDest === 'iframe'
+  );
+}
+
 function setSessionCookie(req: Request, res: Response, token: string) {
   const isHttps = isHttpsRequest(req);
   const parts = [
@@ -284,8 +295,10 @@ function setSessionCookie(req: Request, res: Response, token: string) {
     'HttpOnly',
     `Max-Age=${7 * 24 * 60 * 60}`,
   ];
-  if (isHttps) {
+  if (isHttps && isCrossSiteIframeContext(req)) {
     parts.push('Secure', 'SameSite=None', 'Partitioned');
+  } else if (isHttps) {
+    parts.push('Secure', 'SameSite=Lax');
   } else {
     parts.push('SameSite=Lax');
   }
@@ -295,8 +308,10 @@ function setSessionCookie(req: Request, res: Response, token: string) {
 function clearSessionCookie(req: Request, res: Response) {
   const isHttps = isHttpsRequest(req);
   const parts = ['arsipku_session=', 'Path=/', 'HttpOnly', 'Max-Age=0'];
-  if (isHttps) {
+  if (isHttps && isCrossSiteIframeContext(req)) {
     parts.push('Secure', 'SameSite=None', 'Partitioned');
+  } else if (isHttps) {
+    parts.push('Secure', 'SameSite=Lax');
   } else {
     parts.push('SameSite=Lax');
   }
@@ -326,22 +341,26 @@ export function createApiApp() {
     })
   );
 
+  function extractTokenFromRequest(req: Request): { token: string; usedCookie: boolean } {
+    const authHeader = String(req.headers.authorization || '');
+    const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (bearerMatch && bearerMatch[1]) {
+      return { token: bearerMatch[1].trim(), usedCookie: false };
+    }
+    const cookies = parseCookies(req.headers.cookie);
+    if (cookies.arsipku_session) {
+      return { token: cookies.arsipku_session.trim(), usedCookie: true };
+    }
+    return { token: '', usedCookie: false };
+  }
+
   const requireAuth = asyncHandler(async (req: AuthedRequest, res: Response, next: NextFunction) => {
     const db = req.db!;
-    let token = '';
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      token = authHeader.slice(7).trim();
-    } else {
-      const cookies = parseCookies(req.headers.cookie);
-      if (cookies.arsipku_session) {
-        token = cookies.arsipku_session;
-      }
-      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
-        const hasCustomHeader = req.headers['x-requested-with'] === 'XMLHttpRequest';
-        if (!hasCustomHeader) {
-          return res.status(403).json({ error: 'Header keamanan permintaan tidak valid.' });
-        }
+    const { token, usedCookie } = extractTokenFromRequest(req);
+    if (usedCookie && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+      const hasCustomHeader = req.headers['x-requested-with'] === 'XMLHttpRequest';
+      if (!hasCustomHeader) {
+        return res.status(403).json({ error: 'Header keamanan permintaan tidak valid.' });
       }
     }
 
@@ -352,11 +371,17 @@ export function createApiApp() {
     const secret = await getSessionSecret();
     const payload = verifyToken(token, secret);
     if (!payload) {
+      if (usedCookie || req.headers.cookie?.includes('arsipku_session=')) {
+        clearSessionCookie(req, res);
+      }
       return res.status(401).json({ error: 'Sesi tidak valid atau telah kedaluwarsa.' });
     }
 
     const user = db.users.find((u) => u.id === payload.userId && u.aktif);
     if (!user) {
+      if (usedCookie || req.headers.cookie?.includes('arsipku_session=')) {
+        clearSessionCookie(req, res);
+      }
       return res.status(401).json({ error: 'Akun tidak ditemukan atau dinonaktifkan.' });
     }
 
@@ -371,17 +396,37 @@ export function createApiApp() {
     next();
   }
 
-  // Auth status (check if first-run admin setup is needed)
-  app.get('/api/auth/status', (req: AuthedRequest, res) => {
-    const db = req.db!;
-    const hasAdmin = db.users.some((u) => u.role === 'admin');
-    res.json({
-      needsAdminSetup: !hasAdmin,
-      institutionName: db.settings.namaLembaga,
-      hasUsers: db.users.length > 0,
-      storageDriver: getStorageDriver(),
-    });
-  });
+  // Auth status (check first-run admin setup & validate active session if present)
+  app.get(
+    '/api/auth/status',
+    asyncHandler(async (req: AuthedRequest, res) => {
+      const db = req.db!;
+      const hasAdmin = db.users.some((u) => u.role === 'admin');
+      let activeUser: UserPublic | null = null;
+      const { token, usedCookie } = extractTokenFromRequest(req);
+      if (token) {
+        const secret = await getSessionSecret();
+        const payload = verifyToken(token, secret);
+        if (payload) {
+          const found = db.users.find((u) => u.id === payload.userId && u.aktif);
+          if (found) {
+            activeUser = toPublicUser(found);
+          }
+        }
+        if (usedCookie && !activeUser) {
+          clearSessionCookie(req, res);
+        }
+      }
+      res.json({
+        needsAdminSetup: !hasAdmin,
+        institutionName: db.settings.namaLembaga,
+        hasUsers: db.users.length > 0,
+        storageDriver: getStorageDriver(),
+        authenticated: Boolean(activeUser),
+        user: activeUser,
+      });
+    })
+  );
 
   // One-time first-run Admin bootstrap (locked once an admin exists)
   app.post(

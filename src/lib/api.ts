@@ -1,4 +1,5 @@
 let memoryAuthToken: string | null = null;
+let unauthorizedHandler: ((message: string) => void) | null = null;
 
 export function setAuthToken(token: string | null) {
   memoryAuthToken = token;
@@ -6,6 +7,10 @@ export function setAuthToken(token: string | null) {
 
 export function getAuthToken(): string | null {
   return memoryAuthToken;
+}
+
+export function setUnauthorizedHandler(handler: ((message: string) => void) | null) {
+  unauthorizedHandler = handler;
 }
 
 export async function apiRequest<T>(
@@ -33,7 +38,18 @@ export async function apiRequest<T>(
     : null;
 
   if (!res.ok) {
-    throw new Error(data?.error || `Terjadi kesalahan pada server (${res.status}).`);
+    const message = data?.error || `Terjadi kesalahan pada server (${res.status}).`;
+    if (
+      res.status === 401 &&
+      !url.startsWith('/api/auth/me') &&
+      !url.startsWith('/api/auth/login') &&
+      !url.startsWith('/api/auth/setup-admin') &&
+      !url.startsWith('/api/auth/register-mahasiswa')
+    ) {
+      memoryAuthToken = null;
+      unauthorizedHandler?.(message);
+    }
+    throw new Error(message);
   }
 
   return data as T;
